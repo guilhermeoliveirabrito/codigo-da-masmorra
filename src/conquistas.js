@@ -19,6 +19,7 @@ export const CONQUISTAS = [
   { id: 'gato', titulo: 'Amigo do gato', descricao: 'Fez carinho no gato da masmorra.', secreta: true },
   { id: 'coruja', titulo: 'Coruja', descricao: 'Jogou depois da meia-noite.', secreta: true },
   { id: 'tesouro', titulo: 'Caça ao tesouro', descricao: 'Abriu o baú da sala secreta.', secreta: true },
+  { id: 'espelho', titulo: 'Do outro lado', descricao: 'Fez o espelho da sala secreta dizer ABRA.', secreta: true },
 ];
 
 // qualquer parte do jogo avisa que ganhou uma conquista; o App guarda e mostra o aviso

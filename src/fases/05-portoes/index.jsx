@@ -84,6 +84,9 @@ export function Portao({ temChave }) {
     </div>
   );
 }
+
+// (rabiscado na parede, quase apagado: "a masmorra tem mais peças do que o
+//  livro conta. Quem importar a Passagem e desenhar ela acha o caminho.")
 `,
     mobile: `import { View } from 'react-native';
 import { PortaAberta, PortaFechada, Chave } from 'masmorra';
@@ -101,6 +104,9 @@ export function Portao({ temChave }) {
     </View>
   );
 }
+
+// (rabiscado na parede, quase apagado: "a masmorra tem mais peças do que o
+//  livro conta. Quem importar a Passagem e desenhar ela acha o caminho.")
 `,
   },
 

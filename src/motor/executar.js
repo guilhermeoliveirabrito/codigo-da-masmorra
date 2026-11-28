@@ -9,7 +9,6 @@ const NAO_SIMULADOS = [
   'Image',
   'ScrollView',
   'FlatList',
-  'TextInput',
   'TouchableOpacity',
   'Button',
   'SafeAreaView',
@@ -18,7 +17,7 @@ const NAO_SIMULADOS = [
   'Modal',
 ];
 
-const COMPONENTES_RN = ['View', 'Text', 'Pressable', 'StyleSheet', ...NAO_SIMULADOS];
+const COMPONENTES_RN = ['View', 'Text', 'Pressable', 'TextInput', 'StyleSheet', ...NAO_SIMULADOS];
 
 // o código do jogador usa estes no lugar dos do navegador (ver ambiente.js)
 const DO_AMBIENTE = ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'fetch'];
@@ -47,6 +46,8 @@ const HTML_PARA_RN = {
   strong: 'Text',
   button: 'Pressable',
   a: 'Pressable',
+  input: 'TextInput',
+  textarea: 'TextInput',
 };
 
 // limites por tarefa: tempo, voltas de loop e elementos criados (um componente que
@@ -88,7 +89,7 @@ export function executar(codigo, modo, avisos, { aoErroEmEvento, ambiente = SEM_
       if (nome in modulo) continue;
       if (nomeDoModulo === 'react-native' && NAO_SIMULADOS.includes(nome)) {
         throw new ErroDoJogo(
-          `Linha ${linha}: o ${nome} existe no React Native de verdade, mas a masmorra ainda não simula ele. Por enquanto use View, Text, Pressable e StyleSheet.`
+          `Linha ${linha}: o ${nome} existe no React Native de verdade, mas a masmorra ainda não simula ele. Por enquanto use View, Text, Pressable, TextInput e StyleSheet.`
         );
       }
       throw new ErroDoJogo(

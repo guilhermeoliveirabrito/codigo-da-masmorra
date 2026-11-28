@@ -502,6 +502,50 @@ export const PAREDE_RACHADA = {
   ],
 };
 
+// a peça que não está no livro: um arco roxo que dá numa sala secreta
+export const PASSAGEM = {
+  camadas: [
+    [
+      '....kkkk....',
+      '..kkqqqqkk..',
+      '.kqpPPPPpqk.',
+      '.kpPkkkkPpk.',
+      'kqPkkckkkPqk',
+      'kpPkkkkkkPpk',
+      'kpPkkkkckPpk',
+      'kpPkckkkkPpk',
+      'kpPkkkkkkPpk',
+      'kpPkkkkkkPpk',
+      'kqPkkkkkkPqk',
+      'kkkkkkkkkkkk',
+    ],
+  ],
+};
+
+// espelho de moldura dourada, ícone da sala secreta no mapa
+export const ESPELHO = {
+  camadas: [
+    [
+      '....kkkkkk....',
+      '..kkyyyyyykk..',
+      '.kyywwwwwwyyk.',
+      '.kywWwwwwwmyk.',
+      'kyywWwwwwmmyyk',
+      'kywwWwwwmmwwyk',
+      'kywwwwwmmwwwyk',
+      'kywwwwmmwwwwyk',
+      'kywwwmmwwwwwyk',
+      'kyywmmwwwwwyyk',
+      '.kywwwwwwwwyk.',
+      '.kyywwwwwwyyk.',
+      '..kkyyyyyykk..',
+      '....kkyykk....',
+      '...kkyyyykk...',
+      '..kkkkkkkkkk..',
+    ],
+  ],
+};
+
 // moeda do placar e da loja
 export const MOEDA = {
   camadas: [['..kkkk..', '.kYYYyk.', 'kYWYyyok', 'kYYyoyok', 'kYyyoyok', 'kYyyyyok', '.kyyyok.', '..kkkk..']],

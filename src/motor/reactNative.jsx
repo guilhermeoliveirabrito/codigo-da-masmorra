@@ -48,6 +48,29 @@ export function Pressable({ onPress, style, children, disabled }) {
   );
 }
 
+// onChangeText entrega o texto pronto; o onChange, como no RN de verdade, entrega um
+// evento sem o target.value do navegador. Com value e sem onChangeText, o campo não muda.
+export function TextInput({ value, defaultValue, onChangeText, onChange, placeholder, style, editable = true, maxLength }) {
+  return (
+    <input
+      type="text"
+      data-rn="TextInput"
+      className="rn-textinput"
+      style={juntarEstilos(style)}
+      value={value ?? undefined}
+      defaultValue={value === undefined ? defaultValue : undefined}
+      placeholder={placeholder}
+      readOnly={!editable}
+      maxLength={maxLength}
+      onChange={(evento) => {
+        const texto = evento.target.value;
+        onChange?.({ nativeEvent: { text: texto } });
+        onChangeText?.(texto);
+      }}
+    />
+  );
+}
+
 export const StyleSheet = {
   create: (estilos) => estilos,
   flatten: juntarEstilos,

@@ -1,6 +1,7 @@
 import { useContext, useEffect } from 'react';
-import { BAU, BAU_FECHADO, CHAVE, PEDRA, TOCHA, TOCHA_APAGADA } from '../pixel/desenhos';
+import { BAU, BAU_FECHADO, CHAVE, PASSAGEM, PEDRA, TOCHA, TOCHA_APAGADA } from '../pixel/desenhos';
 import { Sprite } from '../pixel/Sprite';
+import { abrirSala } from '../secretas';
 import { ContextoDaCena } from './contextoDaCena';
 
 // Peças que o jogador importa com: import { Chama } from 'masmorra';
@@ -185,5 +186,32 @@ export function Bau({ aberto = false }) {
       data-masmorra="bau"
       data-aberto={String(ligado)}
     />
+  );
+}
+
+// Fica fora do livro de propósito: a pista está rabiscada no código da fase 5.
+// Desenhada em qualquer lugar, abre a sala secreta do espelho.
+export function Passagem() {
+  useEffect(() => {
+    abrirSala('espelho');
+  }, []);
+
+  return <Sprite desenho={PASSAGEM} className="masmorra masmorra--passagem" data-masmorra="passagem" />;
+}
+
+// O vidro do espelho mostra o texto que receber. O data-rn="Text" é porque, no modo
+// Mobile, ele faz o papel de um <Text>: o texto dentro dele não conta como solto.
+export function Reflexo({ texto = '' }) {
+  const { avisar } = useContext(ContextoDaCena);
+  const mostrado = texto === null || texto === undefined ? '' : String(texto);
+
+  useEffect(() => {
+    avisar('reflexo', mostrado);
+  }, [avisar, mostrado]);
+
+  return (
+    <span className="masmorra masmorra--reflexo" data-masmorra="reflexo" data-rn="Text" data-texto={mostrado}>
+      {mostrado || '\u00a0'}
+    </span>
   );
 }

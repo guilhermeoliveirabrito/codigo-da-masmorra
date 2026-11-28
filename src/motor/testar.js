@@ -50,6 +50,14 @@ export function desenharEscondido(elemento, espiao, { largura } = {}) {
     clicar(elemento) {
       flushSync(() => elemento.click());
     },
+    // como quem digita: troca o valor pelo setter do navegador (senão o React não percebe) e avisa
+    digitar(elemento, texto) {
+      const { set } = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(elemento), 'value');
+      flushSync(() => {
+        set.call(elemento, texto);
+        elemento.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    },
     desmontar() {
       root.unmount();
       container.remove();

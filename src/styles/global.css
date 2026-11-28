@@ -3440,6 +3440,56 @@ pre {
   font-size: 3.1cqw;
 }
 
+/* Sala secreta do espelho */
+.masmorra--passagem {
+  width: 2.4em;
+  height: 2.4em;
+}
+
+.masmorra--reflexo {
+  display: block;
+  min-width: 8em;
+  margin: 0 auto 0.6em;
+  padding: 0.45em 0.8em 0.35em;
+  font: 700 1.5em/1.1 var(--fonte-pixel);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: pre;
+  color: var(--pedra-escura);
+  background: linear-gradient(135deg, #c0cbdc 0%, #ffffff 38%, #8b9bb4 62%, #c0cbdc 100%);
+  box-shadow:
+    0 0 0 0.15em #feae34,
+    0 0 0 0.3em var(--breu);
+}
+
+.espelho--abriu .masmorra--reflexo {
+  box-shadow:
+    0 0 0 0.15em #feae34,
+    0 0 0 0.3em var(--breu),
+    0 0 1.6em 0.4em #b55088;
+}
+
+.espelho__tela {
+  font-size: 2.4cqw;
+}
+
+.cena .tela input,
+.cena .tela .rn-textinput {
+  width: 9em;
+  padding: 0.4em 0.6em 0.3em;
+  border: 0;
+  font: 600 1.15em/1.1 var(--fonte-pixel);
+  color: var(--breu);
+  background: var(--osso);
+  box-shadow: 0 0 0 2px var(--breu);
+}
+
+.cena .tela input:focus-visible,
+.cena .tela .rn-textinput:focus-visible {
+  outline: 2px solid var(--ouro);
+  outline-offset: 2px;
+}
+
 /* moedas pulando do baú quando ele abre */
 .bau__chuva span {
   position: absolute;
@@ -3568,6 +3618,10 @@ pre {
 
 .rn-text {
   white-space: pre-wrap;
+}
+
+.rn-textinput {
+  font: inherit;
 }
 
 .rn-pressable {
