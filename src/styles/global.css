@@ -511,6 +511,10 @@ pre {
   color: var(--musgo);
 }
 
+.opcao__detalhe.opcao__detalhe--secreta {
+  color: #e98cc1;
+}
+
 .opcao__detalhe {
   margin-left: auto;
   overflow: hidden;
@@ -1890,6 +1894,17 @@ pre {
   }
 
   .mapa__fala {
+    display: none;
+  }
+
+  /* a pista da parede rachada diz como achar a sala: essa continua no celular */
+  .mapa__fala.mapa__pista {
+    display: flex;
+    margin: 0;
+    font-size: 13px;
+  }
+
+  .mapa__pista .mapa__rosto {
     display: none;
   }
 

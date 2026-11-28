@@ -69,6 +69,7 @@ export function Menu({
   aoConquistas,
   aoJogar,
   aoMapa,
+  salaSecretaNova,
   aoLivro,
   aoLoja,
   bugs,
@@ -257,6 +258,7 @@ export function Menu({
           <button type="button" className="opcao" onClick={aoMapa} onPointerEnter={aoPassar} data-menu>
             <Icone nome="cursor" className="opcao__cursor" />
             <span className="opcao__texto">Escolher fase</span>
+            {salaSecretaNova && <span className="opcao__detalhe opcao__detalhe--secreta">sala secreta!</span>}
           </button>
         </nav>
 

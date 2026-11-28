@@ -349,6 +349,7 @@ export default function App() {
               aoConquistas={() => setConquistasAbertas(true)}
               aoJogar={() => jogarFase(indice)}
               aoMapa={() => irPara('mapa')}
+              salaSecretaNova={progresso.secretas.abertas.some((id) => !progresso.secretas.feitas[modo].includes(id))}
               bugs={bugsDisponiveis(concluidas[modo]).length}
               diaFeito={progresso.desafio.dia === hojeAgora}
               sequencia={sequenciaAtual(progresso.desafio, hojeAgora)}
