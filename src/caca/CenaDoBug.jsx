@@ -15,6 +15,9 @@ export const FALAS = {
   pulo: ['Desistiu? Hehehe!', 'Fugiu do bug!', 'Esse fica pra depois, né?'],
   erro: ['Errou! Hehe.', 'Quase... só que não.', 'Ainda quebrado!', 'Tenta de novo!'],
   lupa: ['Ei! Com lupa não vale!', 'Tá roubando com essa lupa...', 'Hmpf. Achar a linha é fácil, quero ver consertar.'],
+  // pista da toca: aos 5 consertos ele se gaba, e quem passar de 8 acha a toca
+  gabar: 'Cinco?! Tá, mas oito numa rodada ninguém nunca fez. Minha toca tá segura.',
+  toca: 'Oito?! Tá bom, tá bom... Pode ir na minha toca. Só não mexe no meu tesouro!',
 };
 
 export const sortear = (lista) => lista[Math.floor(Math.random() * lista.length)];

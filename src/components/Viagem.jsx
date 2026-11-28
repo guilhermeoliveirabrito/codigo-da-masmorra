@@ -1,6 +1,6 @@
 import { memo, useContext, useEffect } from 'react';
 import { ItensEmUso } from '../loja';
-import { GATO, GOSMINHA, TOCHA, TOCHA_AZUL } from '../pixel/desenhos';
+import { BUGADINHO, GATO, GOSMINHA, TOCHA, TOCHA_AZUL } from '../pixel/desenhos';
 import { NoFundo, Sprite, tamanhoDoDesenho } from '../pixel/Sprite';
 import { tocar } from '../som';
 import { ALTURA, LARGURA, Retangulos, montarChao, montarParede, posicao, visualDe } from './Cenario';
@@ -133,6 +133,7 @@ export function Viagem({ transicao, aoPular }) {
             <Fundo azuis={usando.includes('tochas-azuis')} />
             {usando.includes('gosminha') && <Bicho tipo="gosminha" desenho={GOSMINHA} x={comTom ? 30 : 52} y={92} />}
             {usando.includes('gato') && <Bicho tipo="gato" desenho={GATO} x={comTom ? 44 : 66} y={90} />}
+            {usando.includes('bugadinho') && <Bicho tipo="bugadinho" desenho={BUGADINHO} x={comTom ? 16 : 38} y={92} />}
             {comTom && <Viajante quem="tom" x={62} usando={usando} />}
             <Viajante quem="lia" x={84} usando={usando} />
             <Frente />

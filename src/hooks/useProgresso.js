@@ -154,7 +154,7 @@ export function useProgresso() {
       // compra só se ainda não tem e se as moedas dão; já sai usando
       comprar: (id, preco) =>
         atualizar((atual) =>
-          atual.itens.includes(id) || atual.moedas < preco
+          !Number.isInteger(preco) || preco < 0 || atual.itens.includes(id) || atual.moedas < preco
             ? {}
             : { itens: [...atual.itens, id], usando: usarItem(atual.usando, id), moedas: atual.moedas - preco }
         ),

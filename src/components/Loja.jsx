@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { ITENS } from '../loja';
-import { GATINHO, GOSMINHA, MOEDA, TOCHA_AZUL } from '../pixel/desenhos';
-import { Sprite } from '../pixel/Sprite';
+import { BUGADINHO, GATINHO, GOSMINHA, MOEDA, TOCHA_AZUL } from '../pixel/desenhos';
+import { Icone, Sprite } from '../pixel/Sprite';
 import { visualDe } from './Cenario';
 
-const VITRINE = { 'tochas-azuis': TOCHA_AZUL, gato: GATINHO, gosminha: GOSMINHA };
+const VITRINE = { 'tochas-azuis': TOCHA_AZUL, gato: GATINHO, gosminha: GOSMINHA, bugadinho: BUGADINHO };
 
 // um editorzinho de mentira: [x, linha, largura, tipo de pedaço de código]
 const PEDACOS_DA_AMOSTRA = [
@@ -74,16 +74,24 @@ export function Loja({ moedas, itens, usando, aoComprar, aoAlternar, aoFechar })
             const tem = itens.includes(item.id);
             const emUso = usando.includes(item.id);
             const falta = item.preco - moedas;
+            // prêmio de sala secreta ainda não ganho: só a sombra e a pista
+            const escondido = item.exclusivo && !tem;
+            const classes = ['item', tem && 'item--comprado', emUso && 'item--em-uso', escondido && 'item--escondido'];
             return (
-              <li key={item.id} className={`item ${tem ? 'item--comprado' : ''} ${emUso ? 'item--em-uso' : ''}`}>
+              <li key={item.id} className={classes.filter(Boolean).join(' ')}>
                 <div className="item__vitrine">
                   <Vitrine item={item} />
                 </div>
                 <div className="item__texto">
-                  <strong>{item.nome}</strong>
-                  <span>{item.descricao}</span>
+                  <strong>{escondido ? '???' : item.nome}</strong>
+                  <span>{escondido ? item.pista : item.descricao}</span>
                 </div>
-                {tem ? (
+                {escondido ? (
+                  <span className="item__trancado">
+                    <Icone nome="cadeado" />
+                    Prêmio
+                  </span>
+                ) : tem ? (
                   <button
                     type="button"
                     className={`botao ${emUso ? 'botao--pedra' : 'botao--fogo'} item__botao`}

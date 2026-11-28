@@ -354,6 +354,24 @@ export const GATINHO = {
   ],
 };
 
+// o primo do Bugado, prêmio da toca: igual a ele, só que pequeno e sem vontade de quebrar nada
+export const BUGADINHO = {
+  camadas: [
+    [
+      'k........k',
+      'kk.kkkk.kk',
+      'klkllllklk',
+      '.kllllllk.',
+      '.klYllYlk.',
+      '.kllkkllk.',
+      '..kllllk..',
+      '.kBbbbbBk.',
+      '.kBbyybBk.',
+      '..kk..kk..',
+    ],
+  ],
+};
+
 export const GOSMINHA = {
   camadas: [['...kkkk...', '.kkllllkk.', 'klWllllllk', 'kWlkllkllk', 'kllkllkllk', 'klllllllGk', 'kggggggggk', '.kkkkkkkk.']],
 };

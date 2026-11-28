@@ -1078,6 +1078,31 @@ pre {
   margin: 0;
 }
 
+/* 8 bugs numa rodada: o Bugado deixa cair o mapa da toca */
+.caca__toca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+  color: var(--neblina);
+  background: #45283c;
+  border: 2px solid #b55088;
+}
+
+.caca__toca .sprite {
+  flex: none;
+  width: 32px;
+  height: 42px;
+}
+
+.caca__toca strong {
+  color: #fff;
+}
+
 .caca__dia,
 .caca__sequencia {
   display: inline-flex;
@@ -1303,6 +1328,31 @@ pre {
 .item__botao .sprite {
   width: 16px;
   height: 16px;
+}
+
+/* prêmio de sala secreta que ainda não saiu: sombra no lugar do desenho */
+.item--escondido .item__vitrine .sprite {
+  filter: brightness(0);
+  opacity: 0.55;
+}
+
+.item--escondido .item__texto strong {
+  color: #e98cc1;
+}
+
+.item__trancado {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  font: 600 13px/1 var(--fonte-pixel);
+  color: var(--neblina);
+  background: var(--pedra-escura);
+}
+
+.item__trancado .icone {
+  height: 12px;
 }
 
 .item__falta {
@@ -3471,6 +3521,63 @@ pre {
 
 .espelho__tela {
   font-size: 2.4cqw;
+}
+
+/* Sala secreta: a toca do Bugado */
+.toca__tela {
+  flex-direction: column;
+  font: 600 2.5cqw/1.2 var(--fonte-pixel);
+  color: var(--osso);
+}
+
+/* cada linha do tesouro: o item e o botão lado a lado */
+.toca__tela > div > div {
+  display: flex;
+  justify-content: center;
+}
+
+.toca__tela .rn-view > .rn-view,
+.toca__tela > div > div {
+  align-items: center;
+  gap: 0.5em;
+  margin-top: 0.45em;
+}
+
+.toca__tela button:not(.rn-pressable, .masmorra),
+.toca__tela .rn-pressable {
+  margin-left: 0.6em;
+  vertical-align: middle;
+}
+
+.masmorra--item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3em;
+  height: 2em;
+  vertical-align: middle;
+}
+
+.masmorra--item .sprite {
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+}
+
+.masmorra--item .icone {
+  height: 1.4em;
+}
+
+/* o balão do Bugado passa por cima da lista: não pode roubar o clique dos botões */
+.toca__bugado .balao {
+  max-width: 30cqw;
+  pointer-events: none;
+}
+
+.toca__bugadinho {
+  position: absolute;
+  z-index: 3;
+  animation: bugado-pula 0.6s steps(2) infinite;
 }
 
 .cena .tela input,

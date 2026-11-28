@@ -10,7 +10,7 @@ import { Viagem } from './components/Viagem';
 import { CONQUISTAS, conquistar, ouvirConquistas } from './conquistas';
 import { ITENS, ItensEmUso, temaEmUso } from './loja';
 import { MOEDAS_POR_SEGREDO, SEGREDOS, SegredosAchados, ouvirSegredos } from './segredos';
-import { IDS_DAS_SECRETAS, SEGREDOS_PRO_BAU, abrirSala, ouvirSalas } from './secretas';
+import { BUGS_PRA_TOCA, IDS_DAS_SECRETAS, SEGREDOS_PRO_BAU, abrirSala, ouvirSalas } from './secretas';
 import { fases, proximasFases } from './fases';
 import { acharSala, salasSecretas } from './fases/secretas';
 import { carregarMotorDepois } from './motor/carregarMotor';
@@ -158,7 +158,7 @@ export default function App() {
 
   function comprarItem(item) {
     const atual = progressoRef.current;
-    if (atual.itens.includes(item.id) || atual.moedas < item.preco) return;
+    if (item.exclusivo || atual.itens.includes(item.id) || atual.moedas < item.preco) return;
     comprar(item.id, item.preco);
     tocar('compra');
     conquistar('fregues');
@@ -271,6 +271,7 @@ export default function App() {
       salvarRecorde(modo, resumo.pontos);
       if (resumo.consertados >= 5) conquistar('cacador');
       if (resumo.melhorCombo >= 5) conquistar('combo');
+      if (resumo.consertados >= BUGS_PRA_TOCA) abrirSala('toca');
     },
     [ganharMoedas, salvarRecorde, modo]
   );
@@ -337,7 +338,7 @@ export default function App() {
               estrelas={totalDeEstrelas}
               maximoDeEstrelas={fases.length * 6}
               moedas={progresso.moedas}
-              podeComprar={ITENS.some((item) => !progresso.itens.includes(item.id) && item.preco <= progresso.moedas)}
+              podeComprar={ITENS.some((item) => !item.exclusivo && !progresso.itens.includes(item.id) && item.preco <= progresso.moedas)}
               aoLoja={() => setLojaAberta(true)}
               conquistas={progresso.conquistas.length}
               totalDeConquistas={CONQUISTAS.length}
@@ -385,6 +386,7 @@ export default function App() {
               modo={modo}
               concluidas={concluidas[modo]}
               recorde={progresso.recordes[modo]}
+              tocaAberta={progresso.secretas.abertas.includes('toca')}
               aoTerminar={terminarCaca}
               aoVoltar={() => irPara('menu')}
             />

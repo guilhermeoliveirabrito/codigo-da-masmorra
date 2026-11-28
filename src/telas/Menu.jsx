@@ -15,7 +15,7 @@ import { FundoDoSalao, limitesDoSalao, useSalao } from './Salao';
 const ELENCO_DO_MENU = ['guarda', 'lia', 'tom'];
 const SEGREDO_DO_MENU = { id: 'menu', tipo: 'toca', x: 62, y: 73 };
 // no celular as pontas da sala ficam fora da tela: os bichos ficam mais pro meio
-const BICHOS_DO_MENU = { gato: [112, 93], gosminha: [62, 99] };
+const BICHOS_DO_MENU = { gato: [112, 93], gosminha: [62, 99], bugadinho: [134, 96] };
 const TOCHAS_DA_SALA = [66, 118];
 const TOCHAS_DE_FORA = [-36, -132, 220, 316];
 

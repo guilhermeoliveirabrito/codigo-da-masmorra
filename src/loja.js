@@ -2,6 +2,7 @@ import { createContext } from 'react';
 
 // o que dá pra comprar com as moedas. Os acessórios estão desenhados em pixel/acessorios.js
 // grupo: itens do mesmo grupo não se usam juntos (um tema de editor por vez)
+// exclusivo: não está à venda, é prêmio de uma sala secreta (a pista aparece no lugar do preço)
 export const ITENS = [
   { id: 'coroa', nome: 'Coroa da Lia', descricao: 'A arqueira mais nobre da masmorra.', preco: 60, quem: 'lia' },
   { id: 'oculos', nome: 'Óculos escuros do Tom', descricao: 'Mago que se preza não olha direto pra tocha.', preco: 60, quem: 'tom' },
@@ -12,6 +13,13 @@ export const ITENS = [
   { id: 'tema-pergaminho', nome: 'Editor pergaminho', descricao: 'Código escrito com tinta, em papel velho.', preco: 100, grupo: 'tema' },
   { id: 'tema-neon', nome: 'Editor neon', descricao: 'Cores de fliperama pra programar de madrugada.', preco: 100, grupo: 'tema' },
   { id: 'tema-musgo', nome: 'Editor musgo', descricao: 'Tudo verde, igual monitor de computador antigo.', preco: 100, grupo: 'tema' },
+  {
+    id: 'bugadinho',
+    nome: 'Bugadinho',
+    descricao: 'O primo mais novo do Bugado. Jura que não quebra nada.',
+    exclusivo: true,
+    pista: 'Não está à venda. Dizem que mora numa toca escondida.',
+  },
 ];
 
 export const IDS_DOS_ITENS = ITENS.map((item) => item.id);

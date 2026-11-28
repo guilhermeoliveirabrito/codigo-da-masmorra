@@ -1,6 +1,7 @@
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, useId } from 'react';
 import { BAU, BAU_FECHADO, CHAVE, PASSAGEM, PEDRA, TOCHA, TOCHA_APAGADA } from '../pixel/desenhos';
-import { Sprite } from '../pixel/Sprite';
+import { ACESSORIOS } from '../pixel/acessorios';
+import { Icone, Sprite } from '../pixel/Sprite';
 import { abrirSala } from '../secretas';
 import { ContextoDaCena } from './contextoDaCena';
 
@@ -212,6 +213,37 @@ export function Reflexo({ texto = '' }) {
   return (
     <span className="masmorra masmorra--reflexo" data-masmorra="reflexo" data-rn="Text" data-texto={mostrado}>
       {mostrado || '\u00a0'}
+    </span>
+  );
+}
+
+// Toca do Bugado: o que ele roubou são os acessórios da loja, desenhados soltos
+const DESENHOS_DOS_ITENS = Object.fromEntries(
+  Object.entries(ACESSORIOS).map(([id, acessorio]) => [id, { camadas: [acessorio.frente.linhas] }])
+);
+
+const semAcento = (texto) =>
+  String(texto ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+
+// avisa a cena quando aparece e quando some (devolvido)
+export function Item({ nome }) {
+  const { avisar } = useContext(ContextoDaCena);
+  const id = useId();
+  const chave = semAcento(nome);
+  const desenho = DESENHOS_DOS_ITENS[chave];
+
+  useEffect(() => {
+    avisar('item', { id, nome: chave, presente: true });
+    return () => avisar('item', { id, nome: chave, presente: false });
+  }, [avisar, id, chave]);
+
+  return (
+    <span className="masmorra masmorra--item" data-masmorra="item" data-nome={chave} role="img" aria-label={String(nome ?? '')}>
+      {desenho ? <Sprite desenho={desenho} /> : <Icone nome="pergunta" />}
     </span>
   );
 }

@@ -118,6 +118,7 @@ const SONS = {
     nota(ctx, { freq: 95, ate: 50, duracao: 0.9, onda: 'sawtooth', volume: 0.08 });
   },
   fanfarra: (ctx) => melodia(ctx, [523, 523, 523, 659, 784, 659, 784, 1047], 0.11, { volume: 0.07 }),
+  risada: (ctx) => melodia(ctx, [660, 880, 660, 990], 0.05, { volume: 0.05 }),
   // parede de pedra arrastando e um brilho no fim: achou uma sala secreta
   passagem: (ctx) => {
     chiado(ctx, { duracao: 0.7, corte: 220, volume: 0.28 });

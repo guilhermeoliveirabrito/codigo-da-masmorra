@@ -9,6 +9,7 @@ import { textoDaCaca } from '../compartilhar';
 import { fases } from '../fases';
 import { ritmoDaMusica, tocarMusica } from '../musica';
 import { BUGADO, BUGADO_BRAVO, MOEDA } from '../pixel/desenhos';
+import { BUGS_PRA_TOCA } from '../secretas';
 import { Icone, Sprite } from '../pixel/Sprite';
 import { tocar } from '../som';
 
@@ -48,7 +49,7 @@ export function PistaDaLupa({ linha, pista, aviso }) {
   );
 }
 
-export function CacaAosBugs({ modo, concluidas, recorde, aoTerminar, aoVoltar }) {
+export function CacaAosBugs({ modo, concluidas, recorde, tocaAberta, aoTerminar, aoVoltar }) {
   const disponiveis = useMemo(() => bugsDisponiveis(concluidas), [concluidas]);
   const [etapa, setEtapa] = useState('comeco'); // comeco, jogando, fim
   const [fila, setFila] = useState([]);
@@ -105,14 +106,16 @@ export function CacaAosBugs({ modo, concluidas, recorde, aoTerminar, aoVoltar })
         limpou,
         novoRecorde: pontos > recorde,
         moedas: Math.floor(pontos / PONTOS_POR_MOEDA),
+        achouToca: !tocaAberta && fim.consertados >= BUGS_PRA_TOCA,
       };
       setFinal(resumo);
       setEtapa('fim');
-      falar(resumo.novoRecorde ? 'Novo recorde?! Da próxima vez eu quebro mais coisa.' : 'Volta quando quiser perder de novo!');
+      if (resumo.achouToca) falar(FALAS.toca, true);
+      else falar(resumo.novoRecorde ? 'Novo recorde?! Da próxima vez eu quebro mais coisa.' : 'Volta quando quiser perder de novo!');
       tocar(resumo.novoRecorde ? 'fanfarra' : 'acerto');
       aoTerminar(resumo);
     },
-    [aoTerminar, falar, recorde]
+    [aoTerminar, falar, recorde, tocaAberta]
   );
 
   function comecar() {
@@ -194,7 +197,8 @@ export function CacaAosBugs({ modo, concluidas, recorde, aoTerminar, aoVoltar })
     setGanho({ texto: `+${valeu}`, vez: Date.now() });
     const mensagem = `Consertado! +${valeu} pontos${comLupa ? ' (metade, por causa da lupa)' : ''}.`;
     setResultado({ tipo: 'ok', mensagem, id: Date.now(), avisos: [] });
-    falar(combo >= 4 ? sortear(FALAS.combo) : sortear(FALAS.conserto), true);
+    if (placar.consertados + 1 === 5 && !tocaAberta) falar(FALAS.gabar, true);
+    else falar(combo >= 4 ? sortear(FALAS.combo) : sortear(FALAS.conserto), true);
     tocar('acerto');
     const resto = fila.slice(1);
     setTrocando(true);
@@ -365,6 +369,14 @@ export function CacaAosBugs({ modo, concluidas, recorde, aoTerminar, aoVoltar })
                 </li>
               )}
             </ul>
+            {final.achouToca && (
+              <p className="caca__toca">
+                <Sprite desenho={BUGADO} />
+                <span>
+                  <strong>O Bugado deixou cair um mapa!</strong> A toca dele apareceu lá embaixo, no mapa da masmorra.
+                </span>
+              </p>
+            )}
             {final.moedas > 0 && (
               <p className="vitoria__moedas caca__moedas">
                 <Sprite desenho={MOEDA} />+{final.moedas}

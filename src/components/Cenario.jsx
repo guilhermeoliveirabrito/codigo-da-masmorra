@@ -9,6 +9,7 @@ import {
   CAVEIRA,
   COGUMELO,
   GARRAFA,
+  BUGADINHO,
   GATINHO,
   GATO,
   GOSMINHA,
@@ -269,18 +270,26 @@ function Segredo({ id, tipo, x, y }) {
   );
 }
 
-// bichinhos comprados na loja: ficam num canto da sala e gostam de carinho
-const ONDE_FICAM = { gato: [3, 93], gosminha: [179, 99] };
+// bichinhos da loja (e o Bugadinho, da toca): ficam num canto da sala e gostam de carinho
+const ONDE_FICAM = { gato: [3, 93], gosminha: [179, 99], bugadinho: [17, 96] };
+const BICHOS = {
+  gato: { desenho: GATINHO, som: 'miau', rotulo: 'Fazer carinho no gatinho' },
+  gosminha: { desenho: GOSMINHA, som: 'bloop', rotulo: 'Fazer carinho na gosminha' },
+  bugadinho: { desenho: BUGADINHO, som: 'risada', rotulo: 'Fazer carinho no Bugadinho' },
+};
 
-function Bichos({ usando, onde = ONDE_FICAM }) {
-  return ['gato', 'gosminha']
+function Bichos({ usando, onde = {} }) {
+  return Object.keys(BICHOS)
     .filter((bicho) => usando.includes(bicho))
-    .map((bicho) => <Bicho key={bicho} tipo={bicho} x={onde[bicho][0]} y={onde[bicho][1]} />);
+    .map((bicho) => {
+      const [x, y] = onde[bicho] ?? ONDE_FICAM[bicho];
+      return <Bicho key={bicho} tipo={bicho} x={x} y={y} />;
+    });
 }
 
 function Bicho({ tipo, x, y }) {
   const [carinhos, setCarinhos] = useState(0);
-  const desenho = tipo === 'gato' ? GATINHO : GOSMINHA;
+  const { desenho, som, rotulo } = BICHOS[tipo];
   const { largura, altura } = tamanhoDoDesenho(desenho);
 
   useEffect(() => {
@@ -290,7 +299,7 @@ function Bicho({ tipo, x, y }) {
   }, [carinhos]);
 
   function fazerCarinho() {
-    tocar(tipo === 'gato' ? 'miau' : 'bloop');
+    tocar(som);
     setCarinhos((n) => n + 1);
   }
 
@@ -300,7 +309,7 @@ function Bicho({ tipo, x, y }) {
         type="button"
         className="bicho__botao"
         onClick={fazerCarinho}
-        aria-label={tipo === 'gato' ? 'Fazer carinho no gatinho' : 'Fazer carinho na gosminha'}
+        aria-label={rotulo}
         data-som="nenhum"
       >
         <Sprite desenho={desenho} />
