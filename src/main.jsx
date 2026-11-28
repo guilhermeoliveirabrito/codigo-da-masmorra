@@ -2,6 +2,7 @@ import { Component, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { Seguro } from './components/Seguro';
+import { deixarRecadoNoConsole } from './recado';
 import { destravarSom, tocar } from './som';
 import './styles/global.css';
 
@@ -51,6 +52,8 @@ createRoot(document.getElementById('root'), { onCaughtError: aoCapturarErro }).r
     </Desastre>
   </StrictMode>
 );
+
+deixarRecadoNoConsole();
 
 // deixa o jogo instalável e abrindo sem internet (só no build publicado)
 if (import.meta.env.PROD && 'serviceWorker' in navigator && window.top === window.self) {

@@ -1,3 +1,4 @@
+// as secretas aparecem como "Segredo" até alguém ganhar; a pista é o que dá pra saber antes
 export const CONQUISTAS = [
   { id: 'primeiro-passo', titulo: 'Primeiro passo', descricao: 'Passou da primeira fase.' },
   { id: 'de-primeira', titulo: 'De primeira', descricao: 'Passou de uma fase logo no primeiro Rodar.' },
@@ -16,11 +17,42 @@ export const CONQUISTAS = [
   { id: 'cacador', titulo: 'Caçador de bugs', descricao: 'Consertou 5 bugs numa rodada só da Caça aos bugs.' },
   { id: 'combo', titulo: 'Combo máximo', descricao: 'Chegou no combo x5 da Caça aos bugs.' },
   { id: 'sequencia', titulo: 'Sete dias seguidos', descricao: 'Consertou o bug do dia sete dias seguidos.' },
-  { id: 'gato', titulo: 'Amigo do gato', descricao: 'Fez carinho no gato da masmorra.', secreta: true },
-  { id: 'coruja', titulo: 'Coruja', descricao: 'Jogou depois da meia-noite.', secreta: true },
-  { id: 'tesouro', titulo: 'Caça ao tesouro', descricao: 'Abriu o baú da sala secreta.', secreta: true },
-  { id: 'espelho', titulo: 'Do outro lado', descricao: 'Fez o espelho da sala secreta dizer ABRA.', secreta: true },
-  { id: 'toca', titulo: 'Goblin do bem', descricao: 'Arrumou o tesouro do Bugado e ganhou o Bugadinho.', secreta: true },
+  {
+    id: 'gato',
+    titulo: 'Amigo do gato',
+    descricao: 'Fez carinho no gato da masmorra.',
+    secreta: true,
+    pista: 'De vez em quando alguém atravessa a sala.',
+  },
+  { id: 'coruja', titulo: 'Coruja', descricao: 'Jogou depois da meia-noite.', secreta: true, pista: 'Tem coisa que só acontece tarde da noite.' },
+  {
+    id: 'tesouro',
+    titulo: 'Caça ao tesouro',
+    descricao: 'Abriu o baú da sala secreta.',
+    secreta: true,
+    pista: 'Um baú espera quem coleciona segredos.',
+  },
+  {
+    id: 'espelho',
+    titulo: 'Do outro lado',
+    descricao: 'Fez o espelho da sala secreta dizer ABRA.',
+    secreta: true,
+    pista: 'Nem toda peça da masmorra está no livro.',
+  },
+  {
+    id: 'toca',
+    titulo: 'Goblin do bem',
+    descricao: 'Arrumou o tesouro do Bugado e ganhou o Bugadinho.',
+    secreta: true,
+    pista: 'O Bugado também tem uma casa.',
+  },
+  {
+    id: 'fucador',
+    titulo: 'Fuçador',
+    descricao: 'Achou o recado escondido no console do navegador.',
+    secreta: true,
+    pista: 'Programador que fuça acha coisa onde ninguém olha.',
+  },
 ];
 
 // qualquer parte do jogo avisa que ganhou uma conquista; o App guarda e mostra o aviso

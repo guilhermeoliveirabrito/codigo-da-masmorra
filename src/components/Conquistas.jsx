@@ -58,7 +58,7 @@ export function ListaDeConquistas({ ganhas, segredos, aoFechar }) {
                 <Icone nome={ganha ? 'trofeu' : 'cadeado'} />
                 <div>
                   <strong>{escondida ? 'Segredo' : conquista.titulo}</strong>
-                  <span>{escondida ? 'Continue explorando a masmorra.' : conquista.descricao}</span>
+                  <span>{escondida ? (conquista.pista ?? 'Continue explorando a masmorra.') : conquista.descricao}</span>
                 </div>
               </li>
             );
