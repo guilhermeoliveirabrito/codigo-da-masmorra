@@ -33,6 +33,21 @@ Modo arcade liberado depois da primeira fase: o goblin Bugado quebra componentes
 
 Tem também o bug do dia: um bug por dia, sorteado pela data entre os das fases que você já passou, e sem relógio. Consertar dá moedas e conta numa sequência de dias seguidos, que vale mais a cada dia. O resultado da caça, do bug do dia e do fim do jogo dá pra compartilhar: no celular abre a janela de compartilhar do sistema, no computador o texto vai pra área de transferência.
 
+## Salas secretas
+
+Além das 10 fases, a masmorra tem três salas secretas, escondidas atrás de paredes rachadas no mapa. Cada parede tem uma pista de como abrir a sala, e cada sala tem um desafio em cima do que as fases ensinam, nos dois modos. Quem termina ganha moedas, uma conquista secreta e, numa delas, um bichinho que não está à venda.
+
+<details>
+<summary>Como achar cada uma (spoiler)</summary>
+
+- **O baú do tesouro** abre com 5 segredos achados nas salas. O cadeado tem três rodas: estado com lista.
+- **O espelho** abre quando alguém desenha a `<Passagem />`, uma peça da masmorra que não está no livro. A pista fica rabiscada no código da fase 5. Lá dentro, um campo de texto que o espelho mostra de trás pra frente (no modo Mobile, com o `TextInput`).
+- **A toca do Bugado** abre com 8 bugs consertados numa rodada da Caça aos bugs. O tesouro dele tem 5 bugs, e quem arruma tudo ganha o Bugadinho.
+
+E tem um recado pra quem abrir o console do navegador.
+
+</details>
+
 ## Rodando
 
 ```bash
@@ -57,7 +72,7 @@ O código do jogador é lido com o [acorn](https://github.com/acornjs/acorn) e o
 
 Como o código do jogador roda na própria página, algumas proteções ficam em volta dele: loops e componentes que não param são interrompidos com uma mensagem (em vez de travar a aba), erros dentro de cliques aparecem na tela, e a página publicada tem uma Content Security Policy que não deixa o código mandar dados pra outros sites.
 
-Cada fase fica numa pasta em `src/fases`, com a cena, o texto do livro, as dicas e uma função `verificar`, que desenha o componente fora da tela e confere o resultado. Pra criar uma fase nova, dá pra copiar uma das pastas e adicionar ela em `src/fases/index.js`.
+Cada fase fica numa pasta em `src/fases`, com a cena, o texto do livro, as dicas e uma função `verificar`, que desenha o componente fora da tela e confere o resultado. Pra criar uma fase nova, dá pra copiar uma das pastas e adicionar ela em `src/fases/index.js`. As salas secretas ficam em `src/fases/secretas`, no mesmo formato, e o que abre cada uma está em `src/secretas.js`.
 
 Os personagens, o cenário e os ícones são pixel art desenhada no código (`src/pixel`), com a paleta Endesga 32. Quando um personagem muda de lugar, ele troca pro desenho de lado e anda no ritmo dos passos; entre uma fase e outra, a turma atravessa um corredor (`src/components/Viagem.jsx`). Os acessórios da loja entram em cada quadro do desenho (`src/pixel/acessorios.js`), e o logo da tela inicial também é montado pixel a pixel (`src/pixel/letreiro.js`).
 
