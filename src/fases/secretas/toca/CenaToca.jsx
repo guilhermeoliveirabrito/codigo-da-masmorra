@@ -30,6 +30,14 @@ export function CenaToca({ Componente, modo, liberada, primeiraVez, aoVencer }) 
   const [maximo, setMaximo] = useState(0);
   const [devolvido, setDevolvido] = useState(null);
 
+  // item que sumiu espera um instante antes de contar como devolvido: no StrictMode
+  // o React desmonta e monta de novo na hora, e aí não foi devolução nenhuma
+  const sumindoRef = useRef(new Map());
+  useEffect(() => {
+    const sumindo = sumindoRef.current;
+    return () => sumindo.forEach(clearTimeout);
+  }, []);
+
   const aoVencerRef = useRef(aoVencer);
   useEffect(() => {
     aoVencerRef.current = aoVencer;
@@ -37,13 +45,26 @@ export function CenaToca({ Componente, modo, liberada, primeiraVez, aoVencer }) 
 
   const avisar = useCallback((tipo, valor) => {
     if (tipo !== 'item') return;
+    const sumindo = sumindoRef.current;
+    if (valor.presente && sumindo.has(valor.id)) {
+      clearTimeout(sumindo.get(valor.id));
+      sumindo.delete(valor.id);
+    }
     setItens((antes) => {
       const depois = new Map(antes);
       if (valor.presente) depois.set(valor.id, valor.nome);
       else depois.delete(valor.id);
       return depois;
     });
-    if (!valor.presente) setDevolvido({ nome: valor.nome, vez: Date.now() });
+    if (!valor.presente) {
+      sumindo.set(
+        valor.id,
+        setTimeout(() => {
+          sumindo.delete(valor.id);
+          setDevolvido({ nome: valor.nome, vez: Date.now() });
+        }, 0)
+      );
+    }
   }, []);
   const contexto = useMemo(() => ({ avisar }), [avisar]);
 
