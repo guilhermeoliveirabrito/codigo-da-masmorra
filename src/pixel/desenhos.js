@@ -482,6 +482,26 @@ export const CABECA_DE_DRAGAO = {
   camadas: [['..k......k......', '.kBk....kBk.....', '.kBBk..kBBk.....', '..kRRkkRRk......', '.kRRRRRRRRkkk...', 'kRRYYkRRRRRRRk..', 'kRRYkkRRRRRRRRk.', 'kRRRRRRRRRRkkRk.', '.kRRRRRRRRRRRRk.', '..kRWRWRWRWRRk..', '...kkkkkkkkkk...']],
 };
 
+// parede do mapa com uma rachadura: a luz que vaza é de uma sala secreta
+export const PAREDE_RACHADA = {
+  camadas: [
+    [
+      'kkkkkkkkkkkkkkkk',
+      'kmnnnnnkmnnnnnnk',
+      'knNNNNNknNNyNNNk',
+      'kkkkkkkkkkkykkkk',
+      'kmnnkmnnnnyknnnk',
+      'knNNknNNNykkNNNk',
+      'kkkkkkkkykkkkkkk',
+      'kmnnnnnykmnnnnnk',
+      'knNNNNykknNNNNNk',
+      'kkkkkkykkkkkkkkk',
+      'kmnnkmynnnnkmnnk',
+      'kkkkkkkkkkkkkkkk',
+    ],
+  ],
+};
+
 // moeda do placar e da loja
 export const MOEDA = {
   camadas: [['..kkkk..', '.kYYYyk.', 'kYWYyyok', 'kYYyoyok', 'kYyyoyok', 'kYyyyyok', '.kyyyok.', '..kkkk..']],

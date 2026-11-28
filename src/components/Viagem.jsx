@@ -118,12 +118,13 @@ export function Viagem({ transicao, aoPular }) {
   if (!transicao) return null;
   const { etapa, destino } = transicao;
   const { fase, modo } = destino;
-  const comTom = fase.numero >= 2;
+  const comTom = fase.secreta || fase.numero >= 2;
+  const placa = fase.secreta ? 'Sala secreta' : `Fase ${fase.numero}`;
 
   return (
     <div className={`viagem viagem--${etapa}`} onPointerDown={aoPular}>
       <p className="so-leitor" role="status">
-        Indo para a fase {fase.numero}: {fase.titulo}
+        Indo para {fase.secreta ? 'a sala secreta' : `a fase ${fase.numero}`}: {fase.titulo}
       </p>
 
       {etapa !== 'saindo' && (
@@ -136,7 +137,7 @@ export function Viagem({ transicao, aoPular }) {
             <Viajante quem="lia" x={84} usando={usando} />
             <Frente />
             <div className="corredor__placa">
-              <span className="corredor__numero">Fase {fase.numero}</span>
+              <span className="corredor__numero">{placa}</span>
               <strong className="corredor__titulo">{fase.titulo}</strong>
             </div>
           </div>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { IDS_DOS_ITENS, usarItem } from '../loja';
+import { IDS_DAS_SECRETAS } from '../secretas';
 import { SEGREDOS } from '../segredos';
 
 const CHAVE = 'codigo-da-masmorra:progresso:v1';
@@ -20,12 +21,14 @@ const INICIAL = {
   usando: [], // dos comprados, os que estão em uso
   recordes: { web: 0, mobile: 0 }, // da Caça aos bugs
   desafio: { dia: '', sequencia: 0, melhor: 0 }, // bug do dia: último dia feito e dias seguidos
+  secretas: { abertas: [], feitas: { web: [], mobile: [] } }, // salas secretas achadas e feitas em cada modo
   som: true,
 };
 
 const MOEDAS_NO_MAXIMO = 999_999;
 
 const listaDeTextos = (valor) => (Array.isArray(valor) ? valor.filter((item) => typeof item === 'string') : []);
+const listaDeSecretas = (valor) => [...new Set(listaDeTextos(valor).filter((id) => IDS_DAS_SECRETAS.includes(id)))];
 
 // o que vem do localStorage pode estar velho ou mexido: só aproveita o que tem o formato certo
 function validar(dados) {
@@ -61,6 +64,10 @@ function validar(dados) {
       dia: /^\d{4}-\d{2}-\d{2}$/.test(dados.desafio?.dia) ? dados.desafio.dia : '',
       sequencia: pontuacaoValida(dados.desafio?.sequencia),
       melhor: pontuacaoValida(dados.desafio?.melhor),
+    },
+    secretas: {
+      abertas: listaDeSecretas(dados.secretas?.abertas),
+      feitas: { web: listaDeSecretas(dados.secretas?.feitas?.web), mobile: listaDeSecretas(dados.secretas?.feitas?.mobile) },
     },
     som: dados.som !== false,
     musica: dados.musica !== false,
@@ -169,6 +176,21 @@ export function useProgresso() {
                 desafio: { dia, sequencia, melhor: Math.max(atual.desafio.melhor, sequencia) },
                 moedas: Math.min(atual.moedas + moedas, MOEDAS_NO_MAXIMO),
               }
+        ),
+      abrirSalaSecreta: (id) =>
+        atualizar((atual) =>
+          atual.secretas.abertas.includes(id) ? {} : { secretas: { ...atual.secretas, abertas: [...atual.secretas.abertas, id] } }
+        ),
+      concluirSalaSecreta: (id, modo) =>
+        atualizar((atual) => {
+          const feitas = atual.secretas.feitas[modo];
+          if (feitas.includes(id)) return {};
+          return { secretas: { ...atual.secretas, feitas: { ...atual.secretas.feitas, [modo]: [...feitas, id] } } };
+        }),
+      // prêmio que não se compra (o Bugadinho da toca): entra já em uso
+      ganharItem: (id) =>
+        atualizar((atual) =>
+          atual.itens.includes(id) ? {} : { itens: [...atual.itens, id], usando: usarItem(atual.usando, id) }
         ),
       ganharConquista: (id) =>
         atualizar((atual) => (atual.conquistas.includes(id) ? {} : { conquistas: [...atual.conquistas, id] })),

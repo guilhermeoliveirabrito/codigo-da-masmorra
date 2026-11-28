@@ -10,7 +10,9 @@ import { Viagem } from './components/Viagem';
 import { CONQUISTAS, conquistar, ouvirConquistas } from './conquistas';
 import { ITENS, ItensEmUso, temaEmUso } from './loja';
 import { MOEDAS_POR_SEGREDO, SEGREDOS, SegredosAchados, ouvirSegredos } from './segredos';
+import { IDS_DAS_SECRETAS, SEGREDOS_PRO_BAU, abrirSala, ouvirSalas } from './secretas';
 import { fases, proximasFases } from './fases';
+import { acharSala, salasSecretas } from './fases/secretas';
 import { carregarMotorDepois } from './motor/carregarMotor';
 import { useProgresso } from './hooks/useProgresso';
 import { semAnimacao, useTransicao } from './hooks/useTransicao';
@@ -39,6 +41,9 @@ export default function App() {
     alternarItem,
     salvarRecorde,
     cumprirDesafio,
+    abrirSalaSecreta,
+    concluirSalaSecreta,
+    ganharItem,
     marcarLivroVisto,
     darEstrelas,
     ganharConquista,
@@ -48,6 +53,10 @@ export default function App() {
   } = useProgresso();
   const { transicao, navegar, viajar, pular } = useTransicao();
   const [tela, setTela] = useState('menu');
+  // sala secreta em jogo (null: a fase da trilha, a do progresso)
+  const [secreta, setSecreta] = useState(null);
+  // voltando de uma sala secreta pro mapa, ela já vem escolhida
+  const [salaNoMapa, setSalaNoMapa] = useState(null);
   const [livroAberto, setLivroAberto] = useState(false);
   const [comoJogarAberto, setComoJogarAberto] = useState(false);
   const [faseApresentada, setFaseApresentada] = useState(null);
@@ -57,6 +66,7 @@ export default function App() {
   const progressoRef = useRef(progresso);
   const avisadasRef = useRef(new Set());
   const achadosRef = useRef(new Set());
+  const salasAvisadasRef = useRef(new Set());
 
   useLayoutEffect(() => {
     progressoRef.current = progresso;
@@ -107,6 +117,33 @@ export default function App() {
     [guardarSegredo]
   );
 
+  // sala secreta achada: guarda e avisa (o som toca quando o aviso aparece)
+  useEffect(
+    () =>
+      ouvirSalas((id) => {
+        if (!IDS_DAS_SECRETAS.includes(id)) return;
+        if (progressoRef.current.secretas.abertas.includes(id) || salasAvisadasRef.current.has(id)) return;
+        salasAvisadasRef.current.add(id);
+        abrirSalaSecreta(id);
+        setAvisos((fila) => [
+          ...fila,
+          {
+            id: `sala-${id}`,
+            tipo: 'sala',
+            titulo: 'Sala secreta descoberta!',
+            descricao: 'Uma passagem se abriu. Ela está no mapa, lá embaixo.',
+          },
+        ]);
+      }),
+    [abrirSalaSecreta]
+  );
+
+  // o baú aparece com 5 segredos: vale também pra quem já tinha achado antes
+  const segredosAchados = progresso.segredos.length;
+  useEffect(() => {
+    if (segredosAchados >= SEGREDOS_PRO_BAU) abrirSala('bau');
+  }, [segredosAchados]);
+
   // bug do dia consertado: sequência, moedas e, aos 7 dias, a conquista
   const cumprirDia = useCallback(() => {
     const atual = progressoRef.current;
@@ -131,7 +168,8 @@ export default function App() {
   useEffect(() => {
     if (!avisoAtual) return;
     // o segredo já tocou o som dele na hora do clique
-    if (avisoAtual.tipo !== 'segredo') tocar('conquista');
+    if (avisoAtual.tipo === 'sala') tocar('passagem');
+    else if (avisoAtual.tipo !== 'segredo') tocar('conquista');
     const espera = setTimeout(() => setAvisos((fila) => fila.slice(1)), 3600);
     return () => clearTimeout(espera);
   }, [avisoAtual]);
@@ -147,7 +185,9 @@ export default function App() {
   const hojeAgora = hoje();
   const bugDeHoje = bugDoDia(bugsDisponiveis(concluidas[modo]), hojeAgora);
   const indice = Math.min(progresso.faseAtual, fases.length - 1);
-  const fase = fases[indice];
+  const faseDaTrilha = fases[indice];
+  const sala = acharSala(secreta);
+  const fase = sala ?? faseDaTrilha;
   const chaveDoCodigo = `${fase.id}-${modo}`;
   const codigo = progresso.codigos[chaveDoCodigo] ?? fase.codigoInicial[modo];
   const outroModo = modo === 'web' ? 'mobile' : 'web';
@@ -155,7 +195,9 @@ export default function App() {
   const estaLiberada = (i, emModo = modo) => i === 0 || concluidas[emModo].includes(fases[i - 1].id);
   const liberadas = fases.filter((_, i) => estaLiberada(i)).length;
   const comecou = progresso.livrosVistos.length > 0 || concluidas.web.length + concluidas.mobile.length > 0;
-  const totalDeEstrelas = Object.values(progresso.estrelas).reduce((soma, n) => soma + n, 0);
+  // só as fases da trilha: as salas secretas têm estrelas, mas são extras
+  const estrelasDoModo = (emModo) => fases.reduce((soma, f) => soma + (progresso.estrelas[`${f.id}-${emModo}`] ?? 0), 0);
+  const totalDeEstrelas = estrelasDoModo('web') + estrelasDoModo('mobile');
 
   const viajando = transicao?.tipo === 'viagem';
   // enquanto a câmera está no corredor, quem vai entrar na sala nova espera do lado de fora
@@ -171,7 +213,11 @@ export default function App() {
   }, [tela, transicao, fase.id]);
 
   const mostrarIntroducao =
-    tela === 'jogo' && !transicao && faseApresentada === fase.id && !progresso.livrosVistos.includes(fase.id);
+    tela === 'jogo' &&
+    !transicao &&
+    !fase.secreta &&
+    faseApresentada === fase.id &&
+    !progresso.livrosVistos.includes(fase.id);
 
   // se a fase não estiver liberada no outro modo, volta pra última liberada
   function faseLiberadaNoModo(novoModo, desejada = indice) {
@@ -190,12 +236,33 @@ export default function App() {
     const acao = () => {
       if (emModo !== modo) trocarModo(emModo, i);
       else irParaFase(i);
+      setSecreta(null);
       setTela('jogo');
     };
     const destino = { fase: fases[i], modo: emModo };
     if (emModo !== modo) navegar(acao, destino);
     else viajar(acao, destino, { saida });
   }
+
+  // sala secreta: fica fora da trilha, então trocar de modo continua nela
+  function entrarNaSecreta(id, emModo = modo) {
+    const acao = () => {
+      if (emModo !== modo) trocarModo(emModo, indice);
+      setSecreta(id);
+      setTela('jogo');
+    };
+    const destino = { fase: acharSala(id), modo: emModo };
+    if (emModo !== modo) navegar(acao, destino);
+    else viajar(acao, destino);
+  }
+
+  // menu, mapa, caça e bug do dia: saindo do jogo, a sala secreta fica pra trás
+  const irPara = (destino) =>
+    navegar(() => {
+      setSalaNoMapa(destino === 'mapa' ? secreta : null);
+      setSecreta(null);
+      setTela(destino);
+    });
 
   // fim de uma rodada da Caça aos bugs
   const terminarCaca = useCallback(
@@ -238,13 +305,31 @@ export default function App() {
     [concluirFase, darEstrelas, ganharMoedas, fase, modo]
   );
 
+  // sala secreta feita: estrelas e moedas (mais que numa fase comum), conquista e prêmio
+  const concluirSecreta = useCallback(
+    (resumo) => {
+      const atual = progressoRef.current;
+      const chave = `${fase.id}-${modo}`;
+      concluirSalaSecreta(fase.id, modo);
+      darEstrelas(chave, resumo.estrelas);
+      const primeiraVez = !atual.secretas.feitas[modo].includes(fase.id);
+      const estrelasNovas = Math.max(0, resumo.estrelas - (atual.estrelas[chave] ?? 0));
+      const moedas = primeiraVez ? 40 + 20 * resumo.estrelas : 10 * estrelasNovas;
+      if (moedas) ganharMoedas(moedas);
+      if (fase.item) ganharItem(fase.item);
+      conquistar(fase.conquista);
+      return moedas;
+    },
+    [concluirSalaSecreta, darEstrelas, ganharMoedas, ganharItem, fase, modo]
+  );
+
   return (
     <SegredosAchados.Provider value={progresso.segredos}>
       <ItensEmUso.Provider value={progresso.usando}>
         <div className={['app', esperando && 'app--esperando', temaEmUso(progresso.usando)].filter(Boolean).join(' ')}>
           {tela === 'menu' && (
             <Menu
-              faseAtual={fase}
+              faseAtual={faseDaTrilha}
               comecou={comecou}
               modo={modo}
               feitas={{ web: concluidas.web.length, mobile: concluidas.mobile.length }}
@@ -262,20 +347,21 @@ export default function App() {
               aoAlternarMusica={alternarMusica}
               aoConquistas={() => setConquistasAbertas(true)}
               aoJogar={() => jogarFase(indice)}
-              aoMapa={() => navegar(() => setTela('mapa'))}
+              aoMapa={() => irPara('mapa')}
               bugs={bugsDisponiveis(concluidas[modo]).length}
               diaFeito={progresso.desafio.dia === hojeAgora}
               sequencia={sequenciaAtual(progresso.desafio, hojeAgora)}
               moedasDoDia={moedasDoDia(progresso.desafio.dia === ontemDe(hojeAgora) ? progresso.desafio.sequencia + 1 : 1)}
-              aoDia={() => navegar(() => setTela('dia'))}
+              aoDia={() => irPara('dia')}
               recordeDeBugs={progresso.recordes[modo]}
-              aoCaca={() => navegar(() => setTela('caca'))}
+              aoCaca={() => irPara('caca')}
               aoLivro={() => setLivroAberto(true)}
               aoComoJogar={() => setComoJogarAberto(true)}
               aoTrocarModo={mudarModo}
               aoApagarProgresso={() => {
                 avisadasRef.current.clear();
                 achadosRef.current.clear();
+                salasAvisadasRef.current.clear();
                 apagarTudo();
               }}
             />
@@ -289,7 +375,7 @@ export default function App() {
               dia={hojeAgora}
               desafio={progresso.desafio}
               aoConsertar={cumprirDia}
-              aoVoltar={() => navegar(() => setTela('menu'))}
+              aoVoltar={() => irPara('menu')}
             />
           )}
 
@@ -300,7 +386,7 @@ export default function App() {
               concluidas={concluidas[modo]}
               recorde={progresso.recordes[modo]}
               aoTerminar={terminarCaca}
-              aoVoltar={() => navegar(() => setTela('menu'))}
+              aoVoltar={() => irPara('menu')}
             />
           )}
 
@@ -314,8 +400,14 @@ export default function App() {
               segredos={progresso.segredos}
               faseAtual={indice}
               estaLiberada={estaLiberada}
+              secretaInicial={salaNoMapa}
+              secretas={salasSecretas}
+              abertas={progresso.secretas.abertas}
+              feitasSecretas={progresso.secretas.feitas}
+              segredosAchados={segredosAchados}
+              aoEscolherSecreta={(id) => entrarNaSecreta(id)}
               aoEscolher={(i) => jogarFase(i)}
-              aoVoltar={() => navegar(() => setTela('menu'))}
+              aoVoltar={() => irPara('menu')}
               aoTrocarModo={mudarModo}
             />
           )}
@@ -328,8 +420,12 @@ export default function App() {
                 modo={modo}
                 som={progresso.som}
                 aoAlternarSom={alternarSom}
-                aoMenu={() => navegar(() => setTela('menu'))}
-                aoTrocarModo={(novo) => novo !== modo && jogarFase(faseLiberadaNoModo(novo), novo)}
+                aoMenu={() => irPara('menu')}
+                aoTrocarModo={(novo) => {
+                  if (novo === modo) return;
+                  if (sala) entrarNaSecreta(sala.id, novo);
+                  else jogarFase(faseLiberadaNoModo(novo), novo);
+                }}
                 aoAbrirLivro={() => setLivroAberto(true)}
               />
               <TelaDaFase
@@ -337,16 +433,17 @@ export default function App() {
                 fase={fase}
                 modo={modo}
                 codigo={codigo}
-                temProxima={indice < fases.length - 1}
-                outroModoFeito={concluidas[outroModo].includes(fase.id)}
-                estrelasNoModo={fases.reduce((soma, f) => soma + (progresso.estrelas[`${f.id}-${modo}`] ?? 0), 0)}
+                temProxima={!sala && indice < fases.length - 1}
+                outroModoFeito={(sala ? progresso.secretas.feitas : concluidas)[outroModo].includes(fase.id)}
+                estrelasNoModo={estrelasDoModo(modo)}
                 maximoNoModo={fases.length * 3}
                 saindo={saindo}
                 aoMudarCodigo={(novo) => salvarCodigo(chaveDoCodigo, novo)}
                 aoRecomecar={() => apagarCodigo(chaveDoCodigo)}
-                aoConcluir={concluir}
+                aoConcluir={sala ? concluirSecreta : concluir}
                 aoProxima={() => jogarFase(indice + 1, modo, { saida: true })}
-                aoTrocarModo={() => jogarFase(faseLiberadaNoModo(outroModo), outroModo)}
+                aoTrocarModo={() => (sala ? entrarNaSecreta(sala.id, outroModo) : jogarFase(faseLiberadaNoModo(outroModo), outroModo))}
+                aoMapa={() => irPara('mapa')}
               />
             </>
           )}
@@ -360,7 +457,7 @@ export default function App() {
               modo={modo}
               introducao={mostrarIntroducao}
               aoFechar={() => {
-                if (tela === 'jogo') marcarLivroVisto(fase.id);
+                if (tela === 'jogo' && !fase.secreta) marcarLivroVisto(fase.id);
                 setLivroAberto(false);
               }}
             />

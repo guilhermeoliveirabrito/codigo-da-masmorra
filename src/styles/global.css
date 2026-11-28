@@ -262,6 +262,10 @@ pre {
   white-space: nowrap;
 }
 
+.cabecalho__numero--secreta {
+  color: #e98cc1;
+}
+
 .cabecalho__fase h1 {
   margin: 0;
   overflow: hidden;
@@ -1742,6 +1746,82 @@ pre {
   color: var(--neblina);
 }
 
+/* Salas secretas: uma fileira embaixo do tabuleiro. Antes de achar, só uma parede rachada. */
+.mapa__secretas {
+  margin-top: 22px;
+  padding: 16px 14px 18px;
+  background: #1c1730;
+  border: 3px solid var(--breu);
+  box-shadow: inset 0 0 0 3px #45283c;
+}
+
+.mapa__secretas h2 {
+  margin: 0 0 14px;
+  font: 700 18px/1 var(--fonte-pixel);
+  color: #e98cc1;
+}
+
+.mapa__secretas ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sala--rachada .sala__pedra {
+  background: #262b44;
+  box-shadow:
+    inset 0 0 0 3px var(--pedra),
+    0 6px 0 rgba(24, 20, 37, 0.7);
+}
+
+.sala--rachada .sala__numero {
+  color: #e98cc1;
+  background: #45283c;
+}
+
+.sala--descoberta .sala__pedra {
+  background: #45283c;
+  box-shadow:
+    inset 0 0 0 3px #b55088,
+    0 0 18px rgba(181, 80, 136, 0.45),
+    0 6px 0 rgba(24, 20, 37, 0.7);
+}
+
+.sala--descoberta.sala--feita .sala__pedra {
+  box-shadow:
+    inset 0 0 0 3px var(--ouro),
+    0 0 18px rgba(181, 80, 136, 0.45),
+    0 6px 0 rgba(24, 20, 37, 0.7);
+}
+
+.mapa__detalhe--secreta {
+  border-color: #45283c;
+}
+
+.mapa__detalhe--secreta .mapa__qual {
+  color: #e98cc1;
+}
+
+.mapa__pista {
+  font-style: italic;
+}
+
+.mapa__pista .mapa__rosto {
+  border-color: #45283c;
+}
+
+.mapa__contador {
+  display: block;
+  margin-top: 6px;
+  font: 600 13px/1.2 var(--fonte-pixel);
+  font-style: normal;
+  color: var(--ouro);
+}
+
 @media (max-width: 960px) {
   .mapa__corpo {
     grid-template-columns: minmax(0, 1fr);
@@ -2164,6 +2244,20 @@ pre {
 .aviso--segredo .aviso__trofeu {
   width: 30px;
   height: 30px;
+}
+
+/* sala secreta: borda roxa, que é a cor das salas secretas no mapa */
+.aviso--sala {
+  border-color: #b55088;
+}
+
+.aviso--sala .aviso__trofeu {
+  width: 40px;
+  height: 30px;
+}
+
+.aviso--sala .aviso__rotulo {
+  color: #e98cc1;
 }
 
 .aviso__texto {
@@ -3242,7 +3336,7 @@ pre {
   font: 600 clamp(10px, 3.2cqw, 18px) / 1.1 var(--fonte-pixel);
 }
 
-.cena .tela button:not(.rn-pressable),
+.cena .tela button:not(.rn-pressable, .masmorra),
 .cena .tela .rn-pressable {
   padding: 0.5em 0.8em 0.4em;
   border: 0;
@@ -3256,7 +3350,7 @@ pre {
     inset 0 0.15em 0 rgba(255, 255, 255, 0.3);
 }
 
-.cena .tela button:not(.rn-pressable):active,
+.cena .tela button:not(.rn-pressable, .masmorra):active,
 .cena .tela .rn-pressable:active {
   translate: 0 2px;
 }
@@ -3306,6 +3400,73 @@ pre {
 .masmorra--tabua {
   width: 2.6em;
   height: 1em;
+}
+
+/* Sala secreta do baú: a roda é um botão, que gira quando clicado */
+/* o padding aumenta a área do toque sem aumentar o desenho */
+.masmorra--roda {
+  display: inline-block;
+  margin: 0;
+  padding: 0.25em 0.2em;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  vertical-align: bottom;
+}
+
+.masmorra--roda svg {
+  display: block;
+  width: auto;
+  height: 2.9em;
+}
+
+.masmorra--roda:active {
+  translate: 0 2px;
+}
+
+.masmorra--roda:focus-visible {
+  outline: 2px solid var(--ouro);
+  outline-offset: 2px;
+}
+
+.masmorra--bau {
+  display: block;
+  width: 4.4em;
+  height: 3.3em;
+  margin: 0.35em auto 0;
+}
+
+.bau__tela {
+  font-size: 3.1cqw;
+}
+
+/* moedas pulando do baú quando ele abre */
+.bau__chuva span {
+  position: absolute;
+  left: -1.4cqw;
+  top: -1.4cqw;
+  width: 2.8cqw;
+  height: 2.8cqw;
+  background: var(--ouro);
+  border-radius: 50%;
+  box-shadow:
+    inset -0.5cqw -0.5cqw 0 #f77622,
+    0 0 0 0.35cqw var(--breu);
+  animation: bau-moeda 1s steps(8) both;
+}
+
+@keyframes bau-moeda {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  45% {
+    transform: translate(calc(var(--dx) * 0.6), -14cqw);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), 6cqw);
+  }
 }
 
 .masmorra--pedra {
@@ -4655,6 +4816,10 @@ pre {
 .vitoria__desafio {
   margin: 16px 0 0;
   color: var(--neblina);
+}
+
+.vitoria__desafio--secreta {
+  color: #e98cc1;
 }
 
 .vitoria__botoes {

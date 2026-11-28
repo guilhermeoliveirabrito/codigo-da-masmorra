@@ -9,8 +9,8 @@ export function Cabecalho({ fase, total, modo, som, aoAlternarSom, aoMenu, aoTro
       </button>
 
       <div className="cabecalho__fase">
-        <span className="cabecalho__numero">
-          Fase {fase.numero} de {total}
+        <span className={`cabecalho__numero ${fase.secreta ? 'cabecalho__numero--secreta' : ''}`}>
+          {fase.secreta ? 'Sala secreta' : `Fase ${fase.numero} de ${total}`}
         </span>
         <h1>{fase.titulo}</h1>
         <span className="etiqueta so-tela-grande">{fase.conceito}</span>

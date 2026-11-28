@@ -1,5 +1,5 @@
 import { useContext, useEffect } from 'react';
-import { CHAVE, PEDRA, TOCHA, TOCHA_APAGADA } from '../pixel/desenhos';
+import { BAU, BAU_FECHADO, CHAVE, PEDRA, TOCHA, TOCHA_APAGADA } from '../pixel/desenhos';
 import { Sprite } from '../pixel/Sprite';
 import { ContextoDaCena } from './contextoDaCena';
 
@@ -120,4 +120,70 @@ export function PortaAberta() {
 
 export function PortaFechada() {
   return <Portao aberta={false} />;
+}
+
+// Sala secreta do baú. Os números da roda são desenhados em pixel, e não com texto:
+// assim no modo Mobile eles não contam como texto solto fora de um <Text>.
+const DIGITOS = {
+  0: ['xxx', 'x.x', 'x.x', 'x.x', 'xxx'],
+  1: ['.x.', 'xx.', '.x.', '.x.', 'xxx'],
+  2: ['xxx', '..x', 'xxx', 'x..', 'xxx'],
+  3: ['xxx', '..x', 'xxx', '..x', 'xxx'],
+  4: ['x.x', 'x.x', 'xxx', '..x', '..x'],
+  5: ['xxx', 'x..', 'xxx', '..x', 'xxx'],
+  6: ['xxx', 'x..', 'xxx', 'x.x', 'xxx'],
+  7: ['xxx', '..x', '..x', '..x', '..x'],
+  8: ['xxx', 'x.x', 'xxx', 'x.x', 'xxx'],
+  9: ['xxx', 'x.x', 'xxx', '..x', 'xxx'],
+  '-': ['...', '...', 'xxx', '...', '...'],
+  '?': ['xxx', '..x', '.x.', '...', '.x.'],
+};
+
+// numero fora de 0 a 9 aparece do jeito que veio (10, -1), pra dar pra ver o bug
+export function Roda({ numero = 0, aoGirar }) {
+  const texto = String(numero);
+  const largura = texto.length * 4 + 5;
+  return (
+    <button
+      type="button"
+      className="masmorra masmorra--roda"
+      data-masmorra="roda"
+      data-numero={texto}
+      onClick={typeof aoGirar === 'function' ? aoGirar : undefined}
+      aria-label={`Roda no ${texto}`}
+    >
+      <svg viewBox={`0 0 ${largura} 13`} shapeRendering="crispEdges" aria-hidden="true">
+        <rect width={largura} height={13} fill="#181425" />
+        <rect x={1} y={1} width={largura - 2} height={11} fill="#733e39" />
+        <rect x={1} y={1} width={largura - 2} height={1} fill="#e4a672" />
+        <rect x={2} y={3} width={largura - 4} height={7} fill="#3e2731" />
+        <rect x={2} y={11} width={largura - 4} height={1} fill="#b86f50" />
+        {[...texto].flatMap((letra, i) =>
+          (DIGITOS[letra] ?? DIGITOS['?']).flatMap((linha, y) =>
+            [...linha].map((pixel, x) =>
+              pixel === 'x' ? <rect key={`${i}-${x}-${y}`} x={3 + i * 4 + x} y={4 + y} width={1} height={1} fill="#fee761" /> : null
+            )
+          )
+        )}
+      </svg>
+    </button>
+  );
+}
+
+export function Bau({ aberto = false }) {
+  const { avisar } = useContext(ContextoDaCena);
+  const ligado = Boolean(aberto);
+
+  useEffect(() => {
+    avisar('bau', ligado);
+  }, [avisar, ligado]);
+
+  return (
+    <Sprite
+      desenho={ligado ? BAU : BAU_FECHADO}
+      className="masmorra masmorra--bau"
+      data-masmorra="bau"
+      data-aberto={String(ligado)}
+    />
+  );
 }

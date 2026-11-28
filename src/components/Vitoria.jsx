@@ -3,7 +3,7 @@ import { semAnimacao } from '../hooks/useTransicao';
 import { BAU, BAU_FECHADO, MOEDA } from '../pixel/desenhos';
 import { Icone, Sprite } from '../pixel/Sprite';
 import { tocar } from '../som';
-import { textoDoFim } from '../compartilhar';
+import { textoDaSecreta, textoDoFim } from '../compartilhar';
 import { Compartilhar } from './Compartilhar';
 import { TextoRico } from './TextoRico';
 
@@ -42,7 +42,21 @@ function ContadorDeMoedas({ quantas, atraso }) {
 // pra onde cada moeda pula quando o baú abre
 const MOEDAS = [-34, 22, -12, 40, 6, -26, 30];
 
-export function Vitoria({ fase, modo, resumo, temProxima, outroModoFeito, estrelasNoModo, maximoNoModo, aoProxima, aoTrocarModo, aoFechar }) {
+export function Vitoria({
+  fase,
+  modo,
+  resumo,
+  temProxima,
+  outroModoFeito,
+  estrelasNoModo,
+  maximoNoModo,
+  aoProxima,
+  aoTrocarModo,
+  aoMapa,
+  aoFechar,
+}) {
+  const { secreta } = fase;
+  const fimDaMasmorra = !temProxima && !secreta;
   const aprendeu = typeof fase.aprendeu === 'object' ? fase.aprendeu[modo] : fase.aprendeu;
   const outroModo = modo === 'web' ? 'Mobile' : 'Web';
   const { estrelas = 1, pediuDica = true, viuSolucao = true, moedas = 0 } = resumo ?? {};
@@ -77,7 +91,7 @@ export function Vitoria({ fase, modo, resumo, temProxima, outroModoFeito, estrel
             <span key={i} className="vitoria__moeda" style={{ '--dx': `${dx}px`, animationDelay: `${0.6 + i * 0.05}s` }} />
           ))}
         </div>
-        <h2>{temProxima ? `Fase ${fase.numero} concluída` : 'Você chegou ao fim da masmorra!'}</h2>
+        <h2>{secreta ? 'Sala secreta desvendada!' : fimDaMasmorra ? 'Você chegou ao fim da masmorra!' : `Fase ${fase.numero} concluída`}</h2>
 
         <div className="vitoria__estrelas" role="img" aria-label={`${estrelas} de 3 estrelas`}>
           {[0, 1, 2].map((i) => (
@@ -108,12 +122,13 @@ export function Vitoria({ fase, modo, resumo, temProxima, outroModoFeito, estrel
           <TextoRico texto={aprendeu} />
         </div>
 
-        {!temProxima && (
+        {fimDaMasmorra && (
           <p className="vitoria__desafio">
             O Guardião dormiu e o tesouro é de vocês. Agora dá pra jogar tudo no outro modo e caçar as 3 estrelas em
             cada fase.
           </p>
         )}
+        {secreta && fase.premio && <p className="vitoria__desafio vitoria__desafio--secreta">{fase.premio}</p>}
         {temProxima && !outroModoFeito && (
           <p className="vitoria__desafio">Que tal fazer a mesma fase no modo {outroModo} e comparar?</p>
         )}
@@ -124,7 +139,13 @@ export function Vitoria({ fase, modo, resumo, temProxima, outroModoFeito, estrel
               Próxima fase
             </button>
           )}
-          {!temProxima && <Compartilhar texto={textoDoFim(modo, estrelasNoModo, maximoNoModo)} />}
+          {secreta && (
+            <button type="button" className="botao botao--fogo" onClick={aoMapa}>
+              Voltar ao mapa
+            </button>
+          )}
+          {fimDaMasmorra && <Compartilhar texto={textoDoFim(modo, estrelasNoModo, maximoNoModo)} />}
+          {secreta && <Compartilhar texto={textoDaSecreta(fase.titulo)} />}
           {!outroModoFeito && (
             <button type="button" className="botao botao--pedra" onClick={aoTrocarModo}>
               Jogar no modo {outroModo}

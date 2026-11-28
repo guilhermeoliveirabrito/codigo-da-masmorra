@@ -1,16 +1,24 @@
 import { useEffect } from 'react';
 import { CONQUISTAS } from '../conquistas';
-import { MOEDA } from '../pixel/desenhos';
+import { MOEDA, PAREDE_RACHADA } from '../pixel/desenhos';
 import { Icone, Sprite } from '../pixel/Sprite';
 import { SEGREDOS } from '../segredos';
 
+const ROTULOS = { segredo: 'Segredo!', sala: 'Passagem!' };
+
+function Simbolo({ tipo }) {
+  if (tipo === 'segredo') return <Sprite desenho={MOEDA} className="aviso__trofeu" />;
+  if (tipo === 'sala') return <Sprite desenho={PAREDE_RACHADA} className="aviso__trofeu" />;
+  return <Icone nome="trofeu" className="aviso__trofeu" />;
+}
+
 export function AvisoDeConquista({ conquista }) {
-  const segredo = conquista.tipo === 'segredo';
+  const { tipo } = conquista;
   return (
-    <div className={`aviso ${segredo ? 'aviso--segredo' : ''}`} role="status">
-      {segredo ? <Sprite desenho={MOEDA} className="aviso__trofeu" /> : <Icone nome="trofeu" className="aviso__trofeu" />}
+    <div className={`aviso ${tipo ? `aviso--${tipo}` : ''}`} role="status">
+      <Simbolo tipo={tipo} />
       <div className="aviso__texto">
-        <span className="aviso__rotulo">{segredo ? 'Segredo!' : 'Conquista!'}</span>
+        <span className="aviso__rotulo">{ROTULOS[tipo] ?? 'Conquista!'}</span>
         <strong>{conquista.titulo}</strong>
         <span>{conquista.descricao}</span>
       </div>

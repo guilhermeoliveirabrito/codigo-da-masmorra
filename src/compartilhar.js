@@ -20,6 +20,11 @@ export function textoDoFim(modo, estrelas, maximo) {
   return `Cheguei ao fim do Código da Masmorra no modo ${nomeDoModo(modo)}, com ${estrelas} de ${maximo} estrelas.`;
 }
 
+// sem contar como achou: quem lê tem que procurar também
+export function textoDaSecreta(titulo) {
+  return `Achei uma sala secreta no Código da Masmorra: ${titulo}. Será que você acha?`;
+}
+
 function podeUsarJanelaDoSistema() {
   if (!navigator.share) return false;
   // num iframe sem permissão o share só falha, e ainda gasta o clique que o copiar precisaria

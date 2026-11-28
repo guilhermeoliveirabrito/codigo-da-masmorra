@@ -60,8 +60,8 @@ function chiado(ctx, { inicio = 0, duracao = 0.2, volume = 0.12, corte = 900 }) 
   fonte.start(ctx.currentTime + inicio);
 }
 
-const melodia = (ctx, notas, passo, opcoes = {}) =>
-  notas.forEach((freq, i) => nota(ctx, { freq, inicio: i * passo, duracao: passo * 1.4, ...opcoes }));
+const melodia = (ctx, notas, passo, { atraso = 0, ...opcoes } = {}) =>
+  notas.forEach((freq, i) => nota(ctx, { freq, inicio: atraso + i * passo, duracao: passo * 1.4, ...opcoes }));
 
 const SONS = {
   clique: (ctx) => nota(ctx, { freq: 620, duracao: 0.035, volume: 0.05 }),
@@ -118,6 +118,12 @@ const SONS = {
     nota(ctx, { freq: 95, ate: 50, duracao: 0.9, onda: 'sawtooth', volume: 0.08 });
   },
   fanfarra: (ctx) => melodia(ctx, [523, 523, 523, 659, 784, 659, 784, 1047], 0.11, { volume: 0.07 }),
+  // parede de pedra arrastando e um brilho no fim: achou uma sala secreta
+  passagem: (ctx) => {
+    chiado(ctx, { duracao: 0.7, corte: 220, volume: 0.28 });
+    nota(ctx, { freq: 55, ate: 38, duracao: 0.7, onda: 'triangle', volume: 0.16 });
+    melodia(ctx, [659, 831, 988, 1319], 0.08, { onda: 'triangle', volume: 0.07, atraso: 0.6 });
+  },
 };
 
 export function tocar(nome) {

@@ -34,6 +34,7 @@ export function TelaDaFase({
   aoConcluir,
   aoProxima,
   aoTrocarModo,
+  aoMapa,
 }) {
   const [execucao, setExecucao] = useState(null); // { Componente, versao, liberada }
   const [resultado, setResultado] = useState(null);
@@ -289,6 +290,7 @@ export function TelaDaFase({
           maximoNoModo={maximoNoModo}
           aoProxima={aoProxima}
           aoTrocarModo={aoTrocarModo}
+          aoMapa={aoMapa}
           aoFechar={() => setVenceu(false)}
         />
       )}

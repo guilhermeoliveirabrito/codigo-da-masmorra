@@ -10,6 +10,7 @@ import {
   CRACHA,
   LIA,
   MOEDA,
+  PAREDE_RACHADA,
   PEDRA,
   PLACA_PEQUENA,
   PONTE_PEQUENA,
@@ -17,6 +18,7 @@ import {
 } from '../pixel/desenhos';
 import { PERSONAGENS } from '../pixel/personagens';
 import { Icone, Sprite } from '../pixel/Sprite';
+import { SEGREDOS_PRO_BAU } from '../secretas';
 import { tocarDeLeve } from '../som';
 
 // o que aparece dentro de cada sala do mapa
@@ -35,6 +37,15 @@ const ICONE_DA_SALA = {
 
 const colunasPara = (largura) => (largura >= 760 ? 4 : largura >= 500 ? 3 : 2);
 
+// pista com contagem: quanto falta pra parede abrir
+const CONTADORES = {
+  bau: ({ segredosAchados }) => `Segredos achados: ${Math.min(segredosAchados, SEGREDOS_PRO_BAU)} de ${SEGREDOS_PRO_BAU}`,
+};
+
+function Estrelas({ ganhas }) {
+  return [0, 1, 2].map((n) => <Icone key={n} nome="estrela" className={n < ganhas ? 'estrela--ganha' : ''} />);
+}
+
 // as salas seguem em zigue-zague: uma fileira pra direita, a de baixo pra esquerda
 function lugarNaTrilha(i, colunas) {
   const linha = Math.floor(i / colunas);
@@ -51,7 +62,13 @@ export function Mapa({
   segredos,
   faseAtual,
   estaLiberada,
+  secretaInicial = null,
+  secretas,
+  abertas,
+  feitasSecretas,
+  segredosAchados,
   aoEscolher,
+  aoEscolherSecreta,
   aoVoltar,
   aoTrocarModo,
 }) {
@@ -64,6 +81,8 @@ export function Mapa({
     const proxima = fases.findIndex((fase, i) => estaLiberada(i) && !feitas.includes(fase.id));
     return proxima >= 0 ? proxima : faseAtual;
   });
+  // uma sala secreta escolhida ocupa o painel; a da trilha continua guardada pras setas
+  const [secretaEscolhida, setSecretaEscolhida] = useState(secretaInicial);
 
   useLayoutEffect(() => {
     const area = areaRef.current;
@@ -81,11 +100,20 @@ export function Mapa({
   const liberada = estaLiberada(escolhida);
   const ganhas = estrelas[`${fase.id}-${modo}`] ?? 0;
   const guia = PERSONAGENS[fase.falas[0].quem];
+  const sala = secretas.find((cada) => cada.id === secretaEscolhida) ?? null;
 
   // clicar na sala escolhida de novo entra nela
   function escolher(i, { jogarSeRepetir = true } = {}) {
-    if (i === escolhida && jogarSeRepetir && estaLiberada(i)) aoEscolher(i);
-    else setEscolhida(i);
+    if (i === escolhida && !sala && jogarSeRepetir && estaLiberada(i)) aoEscolher(i);
+    else {
+      setEscolhida(i);
+      setSecretaEscolhida(null);
+    }
+  }
+
+  function escolherSecreta(id) {
+    if (id === secretaEscolhida && abertas.includes(id)) aoEscolherSecreta(id);
+    else setSecretaEscolhida(id);
   }
 
   function andarComSetas(evento) {
@@ -151,7 +179,7 @@ export function Mapa({
                   feita && 'sala--feita',
                   proxima && 'sala--proxima',
                   !aberta && 'sala--trancada',
-                  i === escolhida && 'sala--escolhida',
+                  i === escolhida && !sala && 'sala--escolhida',
                   cada.id === 'guardiao' && 'sala--chefe',
                 ];
                 return (
@@ -168,7 +196,7 @@ export function Mapa({
                       className={classes.filter(Boolean).join(' ')}
                       onClick={() => escolher(i)}
                       aria-label={`Fase ${cada.numero}: ${cada.titulo}${aberta ? `, ${estrelasDaSala} de 3 estrelas` : ', trancada'}`}
-                      aria-current={i === escolhida ? 'true' : undefined}
+                      aria-current={i === escolhida && !sala ? 'true' : undefined}
                       tabIndex={i === escolhida ? 0 : -1}
                     >
                       <span className="sala__pedra">
@@ -180,9 +208,7 @@ export function Mapa({
                         <span className="sala__numero">{cada.numero}</span>
                         {aberta && (
                           <span className="sala__estrelas" aria-hidden="true">
-                            {[0, 1, 2].map((n) => (
-                              <Icone key={n} nome="estrela" className={n < estrelasDaSala ? 'estrela--ganha' : ''} />
-                            ))}
+                            <Estrelas ganhas={estrelasDaSala} />
                           </span>
                         )}
                       </span>
@@ -209,47 +235,140 @@ export function Mapa({
               })}
             </ol>
           </div>
+
+          <section className="mapa__secretas" aria-labelledby="mapa-secretas">
+            <h2 id="mapa-secretas">Salas secretas</h2>
+            <ul>
+              {secretas.map((cada) => {
+                const descoberta = abertas.includes(cada.id);
+                const classes = [
+                  'sala',
+                  'sala--secreta',
+                  descoberta ? 'sala--descoberta' : 'sala--rachada',
+                  feitasSecretas[modo].includes(cada.id) && 'sala--feita',
+                  cada.id === secretaEscolhida && 'sala--escolhida',
+                ];
+                return (
+                  <li key={cada.id}>
+                    <button
+                      type="button"
+                      className={classes.filter(Boolean).join(' ')}
+                      onClick={() => escolherSecreta(cada.id)}
+                      aria-label={descoberta ? `Sala secreta: ${cada.titulo}` : 'Parede rachada'}
+                      aria-current={cada.id === secretaEscolhida ? 'true' : undefined}
+                    >
+                      <span className="sala__pedra">
+                        <Sprite desenho={descoberta ? cada.icone : PAREDE_RACHADA} className="sala__icone" />
+                      </span>
+                      <span className="sala__legenda">
+                        {descoberta ? (
+                          <span className="sala__estrelas" aria-hidden="true">
+                            <Estrelas ganhas={estrelas[`${cada.id}-${modo}`] ?? 0} />
+                          </span>
+                        ) : (
+                          <span className="sala__numero">?</span>
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         </div>
 
-        <aside className="mapa__detalhe" aria-live="polite">
-          <span className="mapa__qual">
-            Fase {fase.numero} de {fases.length}
-          </span>
-          <h2>{fase.titulo}</h2>
-          <span className="etiqueta">{fase.conceito}</span>
-          <div className="mapa__fala">
-            <Sprite desenho={guia.desenho} recorte={guia.desenho.rosto} className="mapa__rosto" />
-            <TextoRico texto={fase.falas[0].texto} />
-          </div>
-          {liberada && (
-            <ul className="mapa__selos">
-              <li aria-label={`${ganhas} de 3 estrelas`}>
-                {[0, 1, 2].map((n) => (
-                  <Icone key={n} nome="estrela" className={n < ganhas ? 'estrela--ganha' : ''} />
-                ))}
-              </li>
-              {['web', 'mobile'].map((opcao) => (
-                <li key={opcao} className={concluidas[opcao].includes(fase.id) ? 'selo--feito' : ''}>
-                  <Icone nome={opcao} />
-                  {concluidas[opcao].includes(fase.id) ? 'feita' : 'falta'}
+        {sala ? (
+          <DetalheDaSecreta
+            sala={sala}
+            modo={modo}
+            descoberta={abertas.includes(sala.id)}
+            feitas={feitasSecretas}
+            ganhas={estrelas[`${sala.id}-${modo}`] ?? 0}
+            contador={CONTADORES[sala.id]?.({ segredosAchados })}
+            aoEntrar={() => aoEscolherSecreta(sala.id)}
+          />
+        ) : (
+          <aside className="mapa__detalhe" aria-live="polite">
+            <span className="mapa__qual">
+              Fase {fase.numero} de {fases.length}
+            </span>
+            <h2>{fase.titulo}</h2>
+            <span className="etiqueta">{fase.conceito}</span>
+            <div className="mapa__fala">
+              <Sprite desenho={guia.desenho} recorte={guia.desenho.rosto} className="mapa__rosto" />
+              <TextoRico texto={fase.falas[0].texto} />
+            </div>
+            {liberada && (
+              <ul className="mapa__selos">
+                <li aria-label={`${ganhas} de 3 estrelas`}>
+                  <Estrelas ganhas={ganhas} />
                 </li>
-              ))}
-              <li className={segredos.includes(fase.id) ? 'selo--feito' : ''}>
-                <Sprite desenho={MOEDA} />
-                {segredos.includes(fase.id) ? 'segredo achado' : 'segredo escondido'}
-              </li>
-            </ul>
-          )}
-          <button type="button" className="botao botao--fogo mapa__jogar" disabled={!liberada} onClick={() => aoEscolher(escolhida)}>
-            {liberada ? (feitas.includes(fase.id) ? 'Jogar de novo' : 'Entrar na sala') : 'Trancada'}
-          </button>
-          {!liberada && (
-            <small className="mapa__aviso">
-              Termine a fase {fase.numero - 1} no modo {modo === 'web' ? 'Web' : 'Mobile'} pra abrir esta sala.
-            </small>
-          )}
-        </aside>
+                {['web', 'mobile'].map((opcao) => (
+                  <li key={opcao} className={concluidas[opcao].includes(fase.id) ? 'selo--feito' : ''}>
+                    <Icone nome={opcao} />
+                    {concluidas[opcao].includes(fase.id) ? 'feita' : 'falta'}
+                  </li>
+                ))}
+                <li className={segredos.includes(fase.id) ? 'selo--feito' : ''}>
+                  <Sprite desenho={MOEDA} />
+                  {segredos.includes(fase.id) ? 'segredo achado' : 'segredo escondido'}
+                </li>
+              </ul>
+            )}
+            <button type="button" className="botao botao--fogo mapa__jogar" disabled={!liberada} onClick={() => aoEscolher(escolhida)}>
+              {liberada ? (feitas.includes(fase.id) ? 'Jogar de novo' : 'Entrar na sala') : 'Trancada'}
+            </button>
+            {!liberada && (
+              <small className="mapa__aviso">
+                Termine a fase {fase.numero - 1} no modo {modo === 'web' ? 'Web' : 'Mobile'} pra abrir esta sala.
+              </small>
+            )}
+          </aside>
+        )}
       </div>
     </main>
+  );
+}
+
+// painel de uma sala secreta: antes de achar, só a pista rabiscada na parede
+function DetalheDaSecreta({ sala, modo, descoberta, feitas, ganhas, contador, aoEntrar }) {
+  const guia = PERSONAGENS[sala.falas[0].quem];
+  const feita = feitas[modo].includes(sala.id);
+  return (
+    <aside className="mapa__detalhe mapa__detalhe--secreta" aria-live="polite">
+      <span className="mapa__qual">Sala secreta</span>
+      <h2>{descoberta ? sala.titulo : 'Parede rachada'}</h2>
+      {descoberta && <span className="etiqueta">{sala.conceito}</span>}
+      {descoberta ? (
+        <div className="mapa__fala">
+          <Sprite desenho={guia.desenho} recorte={guia.desenho.rosto} className="mapa__rosto" />
+          <TextoRico texto={sala.falas[0].texto} />
+        </div>
+      ) : (
+        <div className="mapa__fala mapa__pista">
+          <Sprite desenho={PAREDE_RACHADA} className="mapa__rosto" />
+          <div>
+            <TextoRico texto={sala.pista} />
+            {contador && <strong className="mapa__contador">{contador}</strong>}
+          </div>
+        </div>
+      )}
+      {descoberta && (
+        <ul className="mapa__selos">
+          <li aria-label={`${ganhas} de 3 estrelas`}>
+            <Estrelas ganhas={ganhas} />
+          </li>
+          {['web', 'mobile'].map((opcao) => (
+            <li key={opcao} className={feitas[opcao].includes(sala.id) ? 'selo--feito' : ''}>
+              <Icone nome={opcao} />
+              {feitas[opcao].includes(sala.id) ? 'feita' : 'falta'}
+            </li>
+          ))}
+        </ul>
+      )}
+      <button type="button" className="botao botao--fogo mapa__jogar" disabled={!descoberta} onClick={aoEntrar}>
+        {descoberta ? (feita ? 'Jogar de novo' : 'Entrar na sala') : 'Escondida'}
+      </button>
+    </aside>
   );
 }
