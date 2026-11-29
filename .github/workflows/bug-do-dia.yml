@@ -1,0 +1,44 @@
+name: Bug do dia
+
+# O bug do dia vira sozinho no jogo, pela data. Este workflow confere todo dia, logo depois
+# da meia-noite de Brasília, se o sorteio continua certo (um bug diferente por dia, todos
+# aparecendo antes de repetir) e se o site está no ar. Se algum passo falhar, o GitHub
+# manda e-mail. Roda também quando o sorteio ou os bugs mudam, e dá pra rodar na mão.
+#
+# O GitHub pausa agendamentos de repositório público depois de 60 dias sem nenhum commit;
+# se acontecer, é só reativar na aba Actions.
+on:
+  schedule:
+    - cron: '7 3 * * *' # 00:07 em Brasília (o GitHub às vezes atrasa alguns minutos)
+  push:
+    branches: [main]
+    paths:
+      - 'src/caca/**'
+      - 'testes/**'
+      - '.github/workflows/bug-do-dia.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Testes do sorteio
+        run: node --test testes/bug-do-dia.test.js
+
+      - name: Bug de hoje
+        run: node testes/bug-de-hoje.js >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Site no ar
+        run: |
+          curl -fsSL --retry 3 --retry-delay 20 -o pagina.html https://guilhermeoliveirabrito.github.io/codigo-da-masmorra/
+          grep -q '<title>Código da Masmorra</title>' pagina.html
