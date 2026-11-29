@@ -14,9 +14,10 @@ import { BUGS_PRA_TOCA, IDS_DAS_SECRETAS, SEGREDOS_PRO_BAU, abrirSala, ouvirSala
 import { fases, proximasFases } from './fases';
 import { acharSala, salasSecretas } from './fases/secretas';
 import { carregarMotorDepois } from './motor/carregarMotor';
+import { useHoje } from './hooks/useHoje';
 import { useProgresso } from './hooks/useProgresso';
 import { semAnimacao, useTransicao } from './hooks/useTransicao';
-import { bugDoDia, hoje, moedasDoDia, ontemDe, sequenciaAtual } from './caca/doDia';
+import { bugDoDia, moedasDoDia, ontemDe, sequenciaAtual } from './caca/doDia';
 import { BugDoDia } from './telas/BugDoDia';
 import { CacaAosBugs, bugsDisponiveis } from './telas/CacaAosBugs';
 import { Mapa } from './telas/Mapa';
@@ -145,9 +146,10 @@ export default function App() {
   }, [segredosAchados]);
 
   // bug do dia consertado: sequência, moedas e, aos 7 dias, a conquista
-  const cumprirDia = useCallback(() => {
+  // dia: o da rodada, guardado quando ela começou (quem conserta passando da meia-noite
+  // ainda ganha o dia em que começou)
+  const cumprirDia = useCallback((dia) => {
     const atual = progressoRef.current;
-    const dia = hoje();
     if (atual.desafio.dia === dia) return null;
     const sequencia = atual.desafio.dia === ontemDe(dia) ? atual.desafio.sequencia + 1 : 1;
     const moedas = moedasDoDia(sequencia);
@@ -182,7 +184,7 @@ export default function App() {
 
   const { modo, concluidas } = progresso;
   // a data é lida a cada desenho: virando a meia-noite com o jogo aberto, o bug do dia muda
-  const hojeAgora = hoje();
+  const hojeAgora = useHoje();
   const bugDeHoje = bugDoDia(bugsDisponiveis(concluidas[modo]), hojeAgora);
   const indice = Math.min(progresso.faseAtual, fases.length - 1);
   const faseDaTrilha = fases[indice];
@@ -371,10 +373,10 @@ export default function App() {
 
           {tela === 'dia' && bugDeHoje && (
             <BugDoDia
-              key={`${modo}-${hojeAgora}`}
+              key={modo}
               modo={modo}
-              bug={bugDeHoje}
-              dia={hojeAgora}
+              bugDeHoje={bugDeHoje}
+              hoje={hojeAgora}
               desafio={progresso.desafio}
               aoConsertar={cumprirDia}
               aoVoltar={() => irPara('menu')}

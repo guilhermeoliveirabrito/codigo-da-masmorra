@@ -21,7 +21,12 @@ function dataBonita(dia) {
 
 const dias = (n) => (n === 1 ? '1 dia seguido' : `${n} dias seguidos`);
 
-export function BugDoDia({ modo, bug, dia, desafio, aoConsertar, aoVoltar }) {
+// bugDeHoje e hoje mudam sozinhos à meia-noite; a rodada guarda o dia e o bug de quando
+// começou, então quem está no meio de um conserto continua no mesmo bug
+export function BugDoDia({ modo, bugDeHoje, hoje, desafio, aoConsertar, aoVoltar }) {
+  const [rodada, setRodada] = useState(null);
+  const bug = rodada?.bug ?? bugDeHoje;
+  const dia = rodada?.dia ?? hoje;
   const jaFeito = desafio.dia === dia;
   const proxima = desafio.dia === ontemDe(dia) ? desafio.sequencia + 1 : 1;
   const [etapa, setEtapa] = useState('comeco'); // comeco, jogando, fim
@@ -38,11 +43,12 @@ export function BugDoDia({ modo, bug, dia, desafio, aoConsertar, aoVoltar }) {
   }, [bug, modo, mostrarNaCena]);
 
   function comecar() {
-    setCodigo(bug.codigo[modo]);
+    setRodada({ bug: bugDeHoje, dia: hoje });
+    setCodigo(bugDeHoje.codigo[modo]);
     setResultado(null);
     setLupa(false);
     setEtapa('jogando');
-    mostrarNaCena(bug.codigo[modo], bug);
+    mostrarNaCena(bugDeHoje.codigo[modo], bugDeHoje);
     tocar('porta');
   }
 
@@ -70,7 +76,7 @@ export function BugDoDia({ modo, bug, dia, desafio, aoConsertar, aoVoltar }) {
       return;
     }
     // treino depois de já ter feito hoje não paga de novo
-    setPremio(jaFeito ? null : aoConsertar());
+    setPremio(jaFeito ? null : aoConsertar(dia));
     falar('Hmpf. Amanhã eu quebro outro!', true);
     tocar('fanfarra');
     setEtapa('fim');
