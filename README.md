@@ -31,7 +31,11 @@ Passar de fase dá moedas: 20 na primeira vez mais 10 por estrela, e depois só 
 
 Modo arcade liberado depois da primeira fase: o goblin Bugado quebra componentes e você tem 3 minutos pra consertar o máximo que conseguir. São 18 bugs (`src/caca/bugs.jsx`), e só entram os das fases que você já passou no modo escolhido. Consertos seguidos aumentam o combo, pular zera, e o recorde fica salvo por modo. Se travar, a lupa mostra a linha do problema e uma pista, mas aí o conserto vale metade.
 
-Tem também o bug do dia: um bug por dia, sorteado pela data entre os das fases que você já passou, e sem relógio. Consertar dá moedas e conta numa sequência de dias seguidos, que vale mais a cada dia. O resultado da caça, do bug do dia e do fim do jogo dá pra compartilhar: no celular abre a janela de compartilhar do sistema, no computador o texto vai pra área de transferência.
+Tem também o bug do dia: um bug por dia, sorteado pela data entre os das fases que você já passou, e sem relógio. Consertar dá moedas e conta numa sequência de dias seguidos, que vale mais a cada dia. Um calendário mostra as últimas 4 semanas: dá pra jogar o bug de um dia que passou, que vale 10 moedas no primeiro conserto e não conta na sequência.
+
+O sorteio é um rodízio embaralhado (`src/caca/doDia.js`): todo bug liberado aparece uma vez antes de repetir, e dois dias seguidos nunca têm o mesmo. Como a data escolhe o bug, ele vira sozinho, sem servidor: com o jogo aberto, a troca acontece à meia-noite. Todo dia, logo depois da meia-noite de Brasília, o workflow `.github/workflows/bug-do-dia.yml` roda os testes do sorteio, mostra o bug de ontem, hoje e amanhã no resumo da execução e confere se o site está no ar.
+
+O resultado da caça, do bug do dia e do fim do jogo dá pra compartilhar: no celular abre a janela de compartilhar do sistema, no computador o texto vai pra área de transferência.
 
 ## Salas secretas
 
@@ -56,6 +60,13 @@ npm run dev
 ```
 
 Pra abrir no celular durante o desenvolvimento, use `npm run dev -- --host` e acesse o endereço de rede que aparece no terminal (os dois na mesma rede).
+
+Os testes do bug do dia rodam direto no Node, sem instalar nada:
+
+```bash
+node --test testes/bug-do-dia.test.js
+node testes/bug-de-hoje.js
+```
 
 ## No celular
 
