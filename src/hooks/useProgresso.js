@@ -20,7 +20,8 @@ const INICIAL = {
   itens: [], // comprados na loja
   usando: [], // dos comprados, os que estão em uso
   recordes: { web: 0, mobile: 0 }, // da Caça aos bugs
-  desafio: { dia: '', sequencia: 0, melhor: 0 }, // bug do dia: último dia feito e dias seguidos
+  // bug do dia: último dia feito, dias seguidos e todos os dias consertados (de hoje ou do calendário)
+  desafio: { dia: '', sequencia: 0, melhor: 0, feitos: [] },
   secretas: { abertas: [], feitas: { web: [], mobile: [] } }, // salas secretas achadas e feitas em cada modo
   som: true,
 };
@@ -28,6 +29,19 @@ const INICIAL = {
 const MOEDAS_NO_MAXIMO = 999_999;
 
 const listaDeTextos = (valor) => (Array.isArray(valor) ? valor.filter((item) => typeof item === 'string') : []);
+const DATA = /^\d{4}-\d{2}-\d{2}$/;
+// o calendário mostra 4 semanas; guarda um pouco mais que isso
+const DIAS_GUARDADOS = 120;
+const arrumarDias = (dias) => [...new Set(dias)].sort().slice(-DIAS_GUARDADOS);
+const guardarDia = (feitos, dia) => arrumarDias([...feitos, dia]);
+
+// quem jogou antes do calendário só tem o desafio.dia: ele entra na lista
+function diasFeitos(desafio) {
+  const dias = listaDeTextos(desafio?.feitos).filter((dia) => DATA.test(dia));
+  if (DATA.test(desafio?.dia)) dias.push(desafio.dia);
+  return arrumarDias(dias);
+}
+
 const listaDeSecretas = (valor) => [...new Set(listaDeTextos(valor).filter((id) => IDS_DAS_SECRETAS.includes(id)))];
 
 // o que vem do localStorage pode estar velho ou mexido: só aproveita o que tem o formato certo
@@ -61,9 +75,10 @@ function validar(dados) {
       mobile: pontuacaoValida(dados.recordes?.mobile),
     },
     desafio: {
-      dia: /^\d{4}-\d{2}-\d{2}$/.test(dados.desafio?.dia) ? dados.desafio.dia : '',
+      dia: DATA.test(dados.desafio?.dia) ? dados.desafio.dia : '',
       sequencia: pontuacaoValida(dados.desafio?.sequencia),
       melhor: pontuacaoValida(dados.desafio?.melhor),
+      feitos: diasFeitos(dados.desafio),
     },
     secretas: {
       abertas: listaDeSecretas(dados.secretas?.abertas),
@@ -173,7 +188,22 @@ export function useProgresso() {
           atual.desafio.dia === dia
             ? {}
             : {
-                desafio: { dia, sequencia, melhor: Math.max(atual.desafio.melhor, sequencia) },
+                desafio: {
+                  dia,
+                  sequencia,
+                  melhor: Math.max(atual.desafio.melhor, sequencia),
+                  feitos: guardarDia(atual.desafio.feitos, dia),
+                },
+                moedas: Math.min(atual.moedas + moedas, MOEDAS_NO_MAXIMO),
+              }
+        ),
+      // dia passado do calendário: não mexe na sequência
+      cumprirDiaPassado: (dia, moedas) =>
+        atualizar((atual) =>
+          atual.desafio.feitos.includes(dia)
+            ? {}
+            : {
+                desafio: { ...atual.desafio, feitos: guardarDia(atual.desafio.feitos, dia) },
                 moedas: Math.min(atual.moedas + moedas, MOEDAS_NO_MAXIMO),
               }
         ),

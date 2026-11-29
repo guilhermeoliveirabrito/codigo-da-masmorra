@@ -1032,6 +1032,77 @@ pre {
   line-height: 1.5;
 }
 
+/* Calendário do bug do dia: as últimas 4 semanas, hoje no fim */
+.calendario {
+  width: min(100%, 340px);
+}
+
+.calendario__semana,
+.calendario__dias {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.calendario__semana span {
+  padding-bottom: 4px;
+  font: 600 12px/1 var(--fonte-pixel);
+  color: var(--neblina);
+}
+
+.calendario__dia {
+  position: relative;
+  aspect-ratio: 1;
+  min-height: 36px;
+  padding: 0;
+  font: 600 15px/1 var(--fonte-pixel);
+  color: var(--osso);
+  background: var(--breu);
+  border: 2px solid var(--pedra);
+  cursor: pointer;
+}
+
+.calendario__dia:hover {
+  border-color: var(--pedra-clara);
+}
+
+.calendario__dia:focus-visible {
+  outline: 2px solid var(--ouro);
+  outline-offset: 2px;
+}
+
+.calendario__dia--feito {
+  color: var(--musgo);
+  background: #1a3326;
+  border-color: #265c42;
+}
+
+.calendario__dia small {
+  display: block;
+  margin-top: 1px;
+  font-size: 9px;
+  text-transform: uppercase;
+}
+
+.calendario__dia .icone {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 9px;
+  height: 9px;
+}
+
+.calendario__dia--hoje {
+  border-color: var(--fogo);
+}
+
+.calendario__dia--escolhido,
+.calendario__dia--escolhido:hover {
+  color: var(--breu);
+  background: var(--fogo);
+  border-color: var(--ouro);
+}
+
 .caca__regras {
   margin: 4px 0;
   padding-left: 20px;

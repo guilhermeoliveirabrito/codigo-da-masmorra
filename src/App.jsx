@@ -17,7 +17,7 @@ import { carregarMotorDepois } from './motor/carregarMotor';
 import { useHoje } from './hooks/useHoje';
 import { useProgresso } from './hooks/useProgresso';
 import { semAnimacao, useTransicao } from './hooks/useTransicao';
-import { bugDoDia, moedasDoDia, ontemDe, sequenciaAtual } from './caca/doDia';
+import { MOEDAS_DO_DIA_PASSADO, bugDoDia, moedasDoDia, ontemDe, sequenciaAtual } from './caca/doDia';
 import { BugDoDia } from './telas/BugDoDia';
 import { CacaAosBugs, bugsDisponiveis } from './telas/CacaAosBugs';
 import { Mapa } from './telas/Mapa';
@@ -42,6 +42,7 @@ export default function App() {
     alternarItem,
     salvarRecorde,
     cumprirDesafio,
+    cumprirDiaPassado,
     abrirSalaSecreta,
     concluirSalaSecreta,
     ganharItem,
@@ -147,16 +148,22 @@ export default function App() {
 
   // bug do dia consertado: sequência, moedas e, aos 7 dias, a conquista
   // dia: o da rodada, guardado quando ela começou (quem conserta passando da meia-noite
-  // ainda ganha o dia em que começou)
-  const cumprirDia = useCallback((dia) => {
+  // ainda ganha o dia em que começou). Dia passado do calendário vale pouco e não conta
+  // na sequência.
+  const cumprirDia = useCallback((dia, deHoje) => {
     const atual = progressoRef.current;
+    if (!deHoje) {
+      if (atual.desafio.feitos.includes(dia)) return null;
+      cumprirDiaPassado(dia, MOEDAS_DO_DIA_PASSADO);
+      return { moedas: MOEDAS_DO_DIA_PASSADO, passado: true };
+    }
     if (atual.desafio.dia === dia) return null;
     const sequencia = atual.desafio.dia === ontemDe(dia) ? atual.desafio.sequencia + 1 : 1;
     const moedas = moedasDoDia(sequencia);
     cumprirDesafio(dia, sequencia, moedas);
     if (sequencia >= 7) conquistar('sequencia');
     return { sequencia, moedas };
-  }, [cumprirDesafio]);
+  }, [cumprirDesafio, cumprirDiaPassado]);
 
   function comprarItem(item) {
     const atual = progressoRef.current;
@@ -375,7 +382,7 @@ export default function App() {
             <BugDoDia
               key={modo}
               modo={modo}
-              bugDeHoje={bugDeHoje}
+              disponiveis={bugsDisponiveis(concluidas[modo])}
               hoje={hojeAgora}
               desafio={progresso.desafio}
               aoConsertar={cumprirDia}

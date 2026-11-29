@@ -3,7 +3,16 @@ import { linhaDoBug } from '../caca/bugs';
 import { CenaDoBug, FALAS, sortear, useGoblin, useTelaDoBug } from '../caca/CenaDoBug';
 import { textoDoDia } from '../compartilhar';
 import { conferir } from '../caca/conferir';
-import { moedasDoDia, ontemDe, sequenciaAtual } from '../caca/doDia';
+import {
+  DIAS_NO_CALENDARIO,
+  MOEDAS_DO_DIA_PASSADO,
+  bugDoDia,
+  diaDaSemana,
+  moedasDoDia,
+  ontemDe,
+  sequenciaAtual,
+  ultimosDias,
+} from '../caca/doDia';
 import { Compartilhar } from '../components/Compartilhar';
 import { Editor } from '../components/Editor';
 import { Resultado } from '../components/Resultado';
@@ -21,14 +30,70 @@ function dataBonita(dia) {
 
 const dias = (n) => (n === 1 ? '1 dia seguido' : `${n} dias seguidos`);
 
-// bugDeHoje e hoje mudam sozinhos à meia-noite; a rodada guarda o dia e o bug de quando
-// começou, então quem está no meio de um conserto continua no mesmo bug
-export function BugDoDia({ modo, bugDeHoje, hoje, desafio, aoConsertar, aoVoltar }) {
+const SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+
+// as últimas 4 semanas: hoje e os dias passados, cada um com o seu bug
+function Calendario({ dias: lista, hoje, escolhido, feitos, aoEscolher }) {
+  return (
+    <div className="calendario">
+      <div className="calendario__semana" aria-hidden="true">
+        {SEMANA.map((letra, i) => (
+          <span key={i}>{letra}</span>
+        ))}
+      </div>
+      <div className="calendario__dias" role="group" aria-label="Escolha o dia">
+        {Array.from({ length: diaDaSemana(lista[0]) }, (_, i) => (
+          <span key={`antes-${i}`} />
+        ))}
+        {lista.map((dia) => {
+          const feito = feitos.includes(dia);
+          const classes = [
+            'calendario__dia',
+            dia === hoje && 'calendario__dia--hoje',
+            feito && 'calendario__dia--feito',
+            dia === escolhido && 'calendario__dia--escolhido',
+          ];
+          return (
+            <button
+              key={dia}
+              type="button"
+              className={classes.filter(Boolean).join(' ')}
+              onClick={() => aoEscolher(dia)}
+              aria-pressed={dia === escolhido}
+              aria-label={`${dataBonita(dia)}${dia === hoje ? ', hoje' : ''}${feito ? ', consertado' : ''}`}
+            >
+              {Number(dia.slice(8))}
+              {/* no dia 1 aparece o mês, pra virada de mês não confundir */}
+              {dia.endsWith('-01') && <small>{MESES[Number(dia.slice(5, 7)) - 1].slice(0, 3)}</small>}
+              {feito && <Icone nome="feito" />}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// hoje muda sozinho à meia-noite. A rodada guarda o dia, o bug e se era o de hoje quando
+// começou: quem está no meio de um conserto continua no mesmo bug
+export function BugDoDia({ modo, disponiveis, hoje, desafio, aoConsertar, aoVoltar }) {
+  const [escolhido, setEscolhido] = useState(hoje);
   const [rodada, setRodada] = useState(null);
-  const bug = rodada?.bug ?? bugDeHoje;
-  const dia = rodada?.dia ?? hoje;
-  const jaFeito = desafio.dia === dia;
+
+  // virou o dia com o calendário aberto no dia de hoje: a escolha anda junto
+  const [hojeVisto, setHojeVisto] = useState(hoje);
+  if (hojeVisto !== hoje) {
+    setHojeVisto(hoje);
+    if (escolhido === hojeVisto) setEscolhido(hoje);
+  }
+
+  const dia = rodada?.dia ?? escolhido;
+  const bug = rodada?.bug ?? bugDoDia(disponiveis, escolhido);
+  const deHoje = rodada ? rodada.deHoje : escolhido === hoje;
+  const jaFeito = deHoje ? desafio.dia === dia : desafio.feitos.includes(dia);
   const proxima = desafio.dia === ontemDe(dia) ? desafio.sequencia + 1 : 1;
+  const calendario = ultimosDias(hoje, DIAS_NO_CALENDARIO);
+  const faltando = calendario.filter((cada) => !desafio.feitos.includes(cada)).length;
   const [etapa, setEtapa] = useState('comeco'); // comeco, jogando, fim
   const [codigo, setCodigo] = useState(bug.codigo[modo]);
   const [resultado, setResultado] = useState(null);
@@ -43,13 +108,21 @@ export function BugDoDia({ modo, bugDeHoje, hoje, desafio, aoConsertar, aoVoltar
   }, [bug, modo, mostrarNaCena]);
 
   function comecar() {
-    setRodada({ bug: bugDeHoje, dia: hoje });
-    setCodigo(bugDeHoje.codigo[modo]);
+    const nova = { dia: escolhido, bug: bugDoDia(disponiveis, escolhido), deHoje: escolhido === hoje };
+    setRodada(nova);
+    setCodigo(nova.bug.codigo[modo]);
     setResultado(null);
     setLupa(false);
     setEtapa('jogando');
-    mostrarNaCena(bugDeHoje.codigo[modo], bugDeHoje);
+    mostrarNaCena(nova.bug.codigo[modo], nova.bug);
+    if (!nova.deHoje) falar('Esse é velho, mas continua quebrado!');
     tocar('porta');
+  }
+
+  function outroDia() {
+    setRodada(null);
+    setResultado(null);
+    setEtapa('comeco');
   }
 
   // aqui não tem pontos, então a lupa sai de graça
@@ -75,8 +148,8 @@ export function BugDoDia({ modo, bugDeHoje, hoje, desafio, aoConsertar, aoVoltar
       falar(sortear(FALAS.erro));
       return;
     }
-    // treino depois de já ter feito hoje não paga de novo
-    setPremio(jaFeito ? null : aoConsertar(dia));
+    // treino num dia que já foi feito não paga de novo
+    setPremio(jaFeito ? null : aoConsertar(dia, deHoje));
     falar('Hmpf. Amanhã eu quebro outro!', true);
     tocar('fanfarra');
     setEtapa('fim');
@@ -92,9 +165,9 @@ export function BugDoDia({ modo, bugDeHoje, hoje, desafio, aoConsertar, aoVoltar
         <h1>Bug do dia</h1>
         <div className="caca__placar">
           <span className="caca__dia">{dataBonita(dia)}</span>
-          <span className="caca__sequencia" aria-label={dias(sequenciaAtual(desafio, dia))}>
+          <span className="caca__sequencia" aria-label={dias(sequenciaAtual(desafio, hoje))}>
             <Icone nome="chama" />
-            {sequenciaAtual(desafio, dia)}
+            {sequenciaAtual(desafio, hoje)}
           </span>
         </div>
       </header>
@@ -151,7 +224,25 @@ export function BugDoDia({ modo, bugDeHoje, hoje, desafio, aoConsertar, aoVoltar
           <div className="janela caca__janela">
             <Sprite desenho={BUGADO} className="caca__retrato" />
             <h2>Bug do dia</h2>
-            {jaFeito ? (
+            <Calendario
+              dias={calendario}
+              hoje={hoje}
+              escolhido={escolhido}
+              feitos={desafio.feitos}
+              aoEscolher={setEscolhido}
+            />
+            {!deHoje ? (
+              <p>
+                {jaFeito ? (
+                  <>Você já consertou o bug de {dataBonita(dia)}. Dá pra treinar de novo.</>
+                ) : (
+                  <>
+                    Bug de {dataBonita(dia)}. Dia passado não conta na sequência, mas o primeiro conserto vale{' '}
+                    <strong>{MOEDAS_DO_DIA_PASSADO} moedas</strong>.
+                  </>
+                )}
+              </p>
+            ) : jaFeito ? (
               <>
                 <p>Você já consertou o bug de hoje. Amanhã o goblin quebra outro!</p>
                 <p className="caca__chama">
@@ -188,7 +279,15 @@ export function BugDoDia({ modo, bugDeHoje, hoje, desafio, aoConsertar, aoVoltar
           <div className="janela caca__janela">
             <Sprite desenho={BUGADO} className="caca__retrato" />
             <h2>Consertado!</h2>
-            {premio ? (
+            {premio?.passado ? (
+              <>
+                <p>O bug de {dataBonita(dia)} está consertado. Dia passado não conta na sequência.</p>
+                <p className="vitoria__moedas caca__moedas">
+                  <Sprite desenho={MOEDA} />+{premio.moedas}
+                  <small>moedas</small>
+                </p>
+              </>
+            ) : premio ? (
               <>
                 <p className="caca__chama caca__chama--grande">
                   <Icone nome="chama" />
@@ -200,14 +299,23 @@ export function BugDoDia({ modo, bugDeHoje, hoje, desafio, aoConsertar, aoVoltar
                 </p>
               </>
             ) : (
-              <p>Treino feito. O prêmio de hoje você já tinha pegado.</p>
+              <p>
+                {deHoje ? 'Treino feito. O prêmio de hoje você já tinha pegado.' : 'Treino feito. Esse dia você já tinha consertado.'}
+              </p>
             )}
-            <p>Volte amanhã pra outro bug.</p>
+            <p>
+              {faltando > 0
+                ? `Ainda ${faltando === 1 ? 'tem 1 dia' : `tem ${faltando} dias`} no calendário esperando conserto.`
+                : 'Calendário completo! Volte amanhã pra outro bug.'}
+            </p>
             <div className="vitoria__botoes">
               <button type="button" className="botao botao--fogo" onClick={aoVoltar} autoFocus>
                 Menu
               </button>
-              <Compartilhar texto={textoDoDia(dia, premio?.sequencia ?? desafio.sequencia)} />
+              <button type="button" className="botao botao--pedra" onClick={outroDia}>
+                Outro dia
+              </button>
+              <Compartilhar texto={textoDoDia(dia, deHoje ? (premio?.sequencia ?? desafio.sequencia) : 0)} />
             </div>
           </div>
         </div>
