@@ -69,6 +69,15 @@ function acharBotaoPeloTexto(container, modo, texto) {
   return [...botoes].find((botao) => normalizar(botao.textContent).includes(normalizar(texto)));
 }
 
+// o texto do primeiro elemento que começa assim (sem contar o resto da tela)
+function lerLinha(container, comeco) {
+  const inicio = normalizar(comeco);
+  const linha = [...container.querySelectorAll('p, span, li, h2')].find((elemento) =>
+    normalizar(elemento.textContent).startsWith(inicio)
+  );
+  return linha ? normalizar(linha.textContent) : '';
+}
+
 // o desenharEscondido marca um espião só; assim ele marca todos
 const juntarEspioes = (...espioes) => ({
   set desenhando(valor) {
@@ -78,47 +87,8 @@ const juntarEspioes = (...espioes) => ({
 
 const ultimaChamada = (espiao) => espiao.argumentos[espiao.argumentos.length - 1] ?? [];
 
-// tocha: começa apagada (Acender) e cada clique troca
-function testarTocha(dicaDoComeco) {
-  return ({ Componente, modo, traduzir }) => {
-    const { teste, texto, problema } = abrir(<Componente />, { modo, traduzir });
-    try {
-      if (problema) return problema;
-      if (!texto().includes('acender')) return quase(dicaDoComeco);
-      const botao = acharBotao(teste.container, modo);
-      if (!botao) return quase('Cadê o botão da tocha?');
-      teste.clicar(botao);
-      if (teste.erro) return erro(traduzir(teste.erro));
-      if (!texto().includes('apagar')) {
-        return quase('Clicar não acendeu a tocha. Quem muda o estado é a função do useState: `setAcesa(!acesa)`.');
-      }
-      teste.clicar(botao);
-      if (!texto().includes('acender')) return quase('A tocha acendeu, mas não apagou no segundo clique.');
-      return ok('Consertado!');
-    } finally {
-      teste.desmontar();
-    }
-  };
-}
-
-// portão: o texto muda conforme a prop temChave
-function testarPortao(conferir) {
-  return ({ Componente, modo, traduzir }) => {
-    for (const temChave of [true, false]) {
-      const { teste, texto, problema } = abrir(<Componente temChave={temChave} />, { modo, traduzir });
-      try {
-        if (problema) return problema;
-        const dica = conferir(temChave, texto());
-        if (dica) return quase(dica);
-      } finally {
-        teste.desmontar();
-      }
-    }
-    return ok('Consertado!');
-  };
-}
-
-const TABUAS = ['carvalho', 'pinho', 'cedro'];
+const MAGIAS = ['Bola de fogo', 'Raio', 'Escudo de gelo'];
+const INIMIGOS = ['Rato gigante', 'Lodo verde', 'Morcego vampiro'];
 
 export const BUGS = [
   {
@@ -609,176 +579,116 @@ export function Portal({ abrir, tocarGongo }) {
     },
   },
   {
-    id: 'tocha-const',
+    id: 'ouro-dobrado',
     fase: 'tocha',
-    componente: 'Tocha',
-    arquivo: 'Tocha.jsx',
-    marca: 'acesa = !acesa',
-    pista: 'Estado só muda pela função do useState.',
-    missao: 'A tocha devia acender e apagar a cada clique, mas o botão não funciona.',
+    componente: 'Cofre',
+    arquivo: 'Cofre.jsx',
+    marca: 'setOuro(ouro + 10)',
+    pista: 'Dentro do clique, o ouro ainda é o valor de antes.',
+    missao: 'O baú tem duas bolsas de 10 moedas. Abrir devia dar 20 de ouro, mas só entram 10.',
     codigo: {
       web: `import { useState } from 'react';
 
-export function Tocha() {
-  const [acesa, setAcesa] = useState(false);
+export function Cofre() {
+  const [ouro, setOuro] = useState(0);
 
-  return (
-    <button onClick={() => { acesa = !acesa; }}>
-      {acesa ? 'Apagar' : 'Acender'}
-    </button>
-  );
-}
-`,
-      mobile: `import { useState } from 'react';
-import { Pressable, Text } from 'react-native';
+  function abrirBau() {
+    // uma bolsa de 10 e mais outra de 10
+    setOuro(ouro + 10);
+    setOuro(ouro + 10);
+  }
 
-export function Tocha() {
-  const [acesa, setAcesa] = useState(false);
-
-  return (
-    <Pressable onPress={() => { acesa = !acesa; }}>
-      <Text>{acesa ? 'Apagar' : 'Acender'}</Text>
-    </Pressable>
-  );
-}
-`,
-    },
-    testar: testarTocha('O botão devia começar mostrando Acender.'),
-  },
-  {
-    id: 'tocha-comeca',
-    fase: 'tocha',
-    componente: 'Tocha',
-    arquivo: 'Tocha.jsx',
-    marca: 'useState(true)',
-    pista: 'O valor do começo vai dentro do useState.',
-    missao: 'A tocha devia começar apagada, com o botão mostrando Acender.',
-    codigo: {
-      web: `import { useState } from 'react';
-
-export function Tocha() {
-  const [acesa, setAcesa] = useState(true);
-
-  return (
-    <button onClick={() => setAcesa(!acesa)}>
-      {acesa ? 'Apagar' : 'Acender'}
-    </button>
-  );
-}
-`,
-      mobile: `import { useState } from 'react';
-import { Pressable, Text } from 'react-native';
-
-export function Tocha() {
-  const [acesa, setAcesa] = useState(true);
-
-  return (
-    <Pressable onPress={() => setAcesa(!acesa)}>
-      <Text>{acesa ? 'Apagar' : 'Acender'}</Text>
-    </Pressable>
-  );
-}
-`,
-    },
-    testar: testarTocha('A tocha já começa acesa. O valor do começo é o que vai dentro do `useState(...)`.'),
-  },
-  {
-    id: 'portao-troca',
-    fase: 'portoes',
-    componente: 'Portao',
-    arquivo: 'Portao.jsx',
-    marca: "'Fechado' : 'Aberto'",
-    pista: 'No ? : o primeiro valor é o do true.',
-    missao: 'Quem tem a chave devia ver o portão Aberto. Quem não tem, Fechado.',
-    props: { temChave: true },
-    codigo: {
-      web: `export function Portao({ temChave }) {
-  return <p>{temChave ? 'Fechado' : 'Aberto'}</p>;
-}
-`,
-      mobile: `import { Text } from 'react-native';
-
-export function Portao({ temChave }) {
-  return <Text>{temChave ? 'Fechado' : 'Aberto'}</Text>;
-}
-`,
-    },
-    testar: testarPortao((temChave, texto) => {
-      const esperado = temChave ? 'aberto' : 'fechado';
-      if (texto === esperado) return null;
-      return `Com temChave ${temChave ? 'true' : 'false'}, o portão mostrou "${texto}". No \`?\`, o primeiro valor é o do true e o segundo, o do false.`;
-    }),
-  },
-  {
-    id: 'portao-passar',
-    fase: 'portoes',
-    componente: 'Portao',
-    arquivo: 'Portao.jsx',
-    marca: '!temChave',
-    pista: 'O ! inverte a condição.',
-    missao: 'O "Pode passar" só devia aparecer pra quem tem a chave.',
-    props: { temChave: true },
-    codigo: {
-      web: `export function Portao({ temChave }) {
   return (
     <div>
-      <p>Portão de ferro</p>
-      {!temChave && <p>Pode passar</p>}
+      <p>Ouro: {ouro}</p>
+      <button onClick={abrirBau}>Abrir baú</button>
     </div>
   );
 }
 `,
-      mobile: `import { Text, View } from 'react-native';
+      mobile: `import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
-export function Portao({ temChave }) {
+export function Cofre() {
+  const [ouro, setOuro] = useState(0);
+
+  function abrirBau() {
+    // uma bolsa de 10 e mais outra de 10
+    setOuro(ouro + 10);
+    setOuro(ouro + 10);
+  }
+
   return (
     <View>
-      <Text>Portão de ferro</Text>
-      {!temChave && <Text>Pode passar</Text>}
+      <Text>Ouro: {ouro}</Text>
+      <Pressable onPress={abrirBau}>
+        <Text>Abrir baú</Text>
+      </Pressable>
     </View>
   );
 }
 `,
     },
-    testar: testarPortao((temChave, texto) => {
-      const aparece = texto.includes('pode passar');
-      if (temChave && !aparece) return 'Quem tem a chave não viu o "Pode passar". Confira a condição antes do `&&`: o `!` inverte ela.';
-      if (!temChave && aparece) return 'Quem não tem a chave está passando. O `&&` só mostra o que vem depois quando a condição é true.';
-      if (!texto.includes('portao de ferro')) return 'O "Portão de ferro" sumiu. Ele aparece sempre.';
-      return null;
-    }),
+    testar({ Componente, modo, traduzir }) {
+      const { teste, problema } = abrir(<Componente />, { modo, traduzir });
+      try {
+        if (problema) return problema;
+        const ouro = () => lerLinha(teste.container, 'Ouro').match(/\d+/)?.[0];
+        if (ouro() !== '0') return quase('O cofre devia começar com 0 de ouro.');
+        const botao = acharBotao(teste.container, modo);
+        if (!botao) return quase('Cadê o botão do baú?');
+        teste.clicar(botao);
+        if (teste.erro) return erro(traduzir(teste.erro));
+        if (ouro() === '10') {
+          return quase(
+            'Entraram só 10 moedas. As duas linhas fazem a mesma conta, 0 + 10: dentro do clique, o `ouro` ainda é o de antes, porque o estado só muda quando a tela desenha de novo. O set também aceita uma função, que recebe o valor mais novo.'
+          );
+        }
+        if (ouro() !== '20') return quase(`Depois de abrir o baú, o cofre ficou com ${ouro() ?? 'nada'} de ouro. Era pra ter 20.`);
+        teste.clicar(botao);
+        if (ouro() !== '40') return quase(`Abrindo de novo, o ouro foi pra ${ouro() ?? 'nada'}. Cada baú vale 20: era pra ter 40.`);
+        return ok('Consertado!');
+      } finally {
+        teste.desmontar();
+      }
+    },
   },
   {
-    id: 'ponte-foreach',
-    fase: 'ponte',
-    componente: 'Ponte',
-    arquivo: 'Ponte.jsx',
-    marca: 'forEach',
-    pista: 'Só o map devolve uma lista nova.',
-    missao: 'A ponte devia ter uma tábua pra cada item: carvalho, pinho e cedro. Não aparece nenhuma.',
+    id: 'ficha-sem-nome',
+    fase: 'tocha',
+    componente: 'Ficha',
+    arquivo: 'Ficha.jsx',
+    marca: 'setHeroi({',
+    pista: 'O set troca o objeto inteiro.',
+    missao: 'Subir de nível devia mudar só o nível da Lia. Depois do clique, ela perde o nome e a classe.',
     codigo: {
-      web: `const TABUAS = ['carvalho', 'pinho', 'cedro'];
+      web: `import { useState } from 'react';
 
-export function Ponte() {
+export function Ficha() {
+  const [heroi, setHeroi] = useState({ nome: 'Lia', classe: 'maga', nivel: 1 });
+
   return (
-    <ul>
-      {TABUAS.forEach((tabua) => (
-        <li key={tabua}>{tabua}</li>
-      ))}
-    </ul>
+    <div>
+      <p>{heroi.nome}, a {heroi.classe}</p>
+      <p>Nível {heroi.nivel}</p>
+      <button onClick={() => setHeroi({ nivel: heroi.nivel + 1 })}>Subir de nível</button>
+    </div>
   );
 }
 `,
-      mobile: `import { Text, View } from 'react-native';
+      mobile: `import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
-const TABUAS = ['carvalho', 'pinho', 'cedro'];
+export function Ficha() {
+  const [heroi, setHeroi] = useState({ nome: 'Lia', classe: 'maga', nivel: 1 });
 
-export function Ponte() {
   return (
     <View>
-      {TABUAS.forEach((tabua) => (
-        <Text key={tabua}>{tabua}</Text>
-      ))}
+      <Text>{heroi.nome}, a {heroi.classe}</Text>
+      <Text>Nível {heroi.nivel}</Text>
+      <Pressable onPress={() => setHeroi({ nivel: heroi.nivel + 1 })}>
+        <Text>Subir de nível</Text>
+      </Pressable>
     </View>
   );
 }
@@ -788,11 +698,19 @@ export function Ponte() {
       const { teste, texto, problema } = abrir(<Componente />, { modo, traduzir });
       try {
         if (problema) return problema;
-        const faltando = TABUAS.filter((tabua) => !texto().includes(tabua));
-        if (faltando.length === TABUAS.length) {
-          return quase('Nenhuma tábua apareceu. O `forEach` passa pelos itens, mas não devolve nada. Pra virar JSX, use o `map`.');
+        if (!texto().startsWith('lia a maga nivel 1')) return quase('A ficha devia começar com "Lia, a maga" e "Nível 1".');
+        const botao = acharBotao(teste.container, modo);
+        if (!botao) return quase('Cadê o botão de subir de nível?');
+        for (const nivel of [2, 3]) {
+          teste.clicar(botao);
+          if (teste.erro) return erro(traduzir(teste.erro));
+          if (!texto().includes(`nivel ${nivel}`)) return quase(`Depois de subir, a Lia devia estar no nível ${nivel}.`);
+          if (!texto().startsWith('lia a maga')) {
+            return quase(
+              `A Lia subiu pro nível ${nivel} e ficou sem nome e sem classe. O \`setHeroi\` não junta o novo com o que já tinha: o objeto que você passa entra no lugar do antigo, inteiro. O que não estiver nele some.`
+            );
+          }
         }
-        if (faltando.length) return quase(`Faltou a tábua de ${faltando.join(' e ')}.`);
         return ok('Consertado!');
       } finally {
         teste.desmontar();
@@ -800,21 +718,367 @@ export function Ponte() {
     },
   },
   {
-    id: 'ponte-key',
-    fase: 'ponte',
-    componente: 'Ponte',
-    arquivo: 'Ponte.jsx',
-    marca: '>{tabua}<',
-    pista: 'Item de lista precisa de key.',
-    missao: 'A ponte aparece, mas o React reclama. Cada tábua da lista precisa de uma coisa.',
+    id: 'mochila-push',
+    fase: 'tocha',
+    componente: 'Mochila',
+    arquivo: 'Mochila.jsx',
+    marca: "itens.push('tocha')",
+    pista: 'Pro React perceber, a lista precisa ser nova.',
+    missao: 'Pegar a tocha devia colocar ela na mochila. O clique acontece, mas a mochila continua igual.',
     codigo: {
-      web: `const TABUAS = ['carvalho', 'pinho', 'cedro'];
+      web: `import { useState } from 'react';
 
-export function Ponte() {
+export function Mochila() {
+  const [itens, setItens] = useState(['corda', 'mapa']);
+
+  function pegarTocha() {
+    itens.push('tocha');
+    setItens(itens);
+  }
+
+  return (
+    <div>
+      <p>Na mochila: {itens.join(', ')}</p>
+      <button onClick={pegarTocha}>Pegar a tocha</button>
+    </div>
+  );
+}
+`,
+      mobile: `import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+export function Mochila() {
+  const [itens, setItens] = useState(['corda', 'mapa']);
+
+  function pegarTocha() {
+    itens.push('tocha');
+    setItens(itens);
+  }
+
+  return (
+    <View>
+      <Text>Na mochila: {itens.join(', ')}</Text>
+      <Pressable onPress={pegarTocha}>
+        <Text>Pegar a tocha</Text>
+      </Pressable>
+    </View>
+  );
+}
+`,
+    },
+    testar({ Componente, modo, traduzir }) {
+      const { teste, problema } = abrir(<Componente />, { modo, traduzir });
+      try {
+        if (problema) return problema;
+        const mochila = () => lerLinha(teste.container, 'Na mochila');
+        if (mochila() !== 'na mochila corda mapa') return quase('A mochila devia começar com a corda e o mapa.');
+        const botao = acharBotao(teste.container, modo);
+        if (!botao) return quase('Cadê o botão de pegar a tocha?');
+        teste.clicar(botao);
+        if (teste.erro) return erro(traduzir(teste.erro));
+        const tochas = mochila().split(' ').filter((item) => item === 'tocha').length;
+        if (tochas === 0) {
+          return quase(
+            'A tocha não apareceu na mochila. O `push` mexeu na lista que já existia, e o `setItens` recebeu essa mesma lista de volta: pro React, nada mudou, então ele nem desenha de novo.'
+          );
+        }
+        if (tochas > 1) return quase('Entrou tocha demais: o `push` continua lá, colocando uma a mais antes da lista nova.');
+        if (mochila() !== 'na mochila corda mapa tocha') return quase('A corda e o mapa precisam continuar na mochila, com a tocha no fim.');
+        return ok('Consertado!');
+      } finally {
+        teste.desmontar();
+      }
+    },
+  },
+  {
+    id: 'bolsa-zero',
+    fase: 'portoes',
+    componente: 'Bolsa',
+    arquivo: 'Bolsa.jsx',
+    marca: '{moedas &&',
+    pista: 'O React não desenha false, mas desenha o 0.',
+    missao: 'Com a bolsa vazia, a linha das moedas devia sumir. Em vez disso, aparece um 0 perdido.',
+    props: { moedas: 0 },
+    codigo: {
+      web: `export function Bolsa({ moedas }) {
+  return (
+    <div>
+      <p>Bolsa do aventureiro</p>
+      {moedas && <p>Moedas: {moedas}</p>}
+    </div>
+  );
+}
+`,
+      mobile: `import { Text, View } from 'react-native';
+
+export function Bolsa({ moedas }) {
+  return (
+    <View>
+      <Text>Bolsa do aventureiro</Text>
+      {moedas && <Text>Moedas: {moedas}</Text>}
+    </View>
+  );
+}
+`,
+    },
+    testar({ Componente, modo, traduzir }) {
+      for (const moedas of [0, 7]) {
+        const { teste, texto, problema } = abrir(<Componente moedas={moedas} />, { modo, traduzir });
+        try {
+          if (teste.erro) return problema;
+          if (moedas === 0 && texto() === 'bolsa do aventureiro 0') {
+            return quase(
+              modo === 'web'
+                ? 'Com a bolsa vazia, apareceu um 0 perdido. Quando o lado esquerdo do `&&` é falso, o `&&` devolve ele mesmo. O React não desenha false, mas número ele desenha, até o 0.'
+                : 'Com a bolsa vazia, apareceu um 0 solto, fora de um `<Text>` (num celular de verdade, isso fecha o app). Quando o lado esquerdo do `&&` é falso, o `&&` devolve ele mesmo, e o 0 é desenhado.'
+            );
+          }
+          if (problema) return problema;
+          if (moedas === 0 && texto() !== 'bolsa do aventureiro') return quase('Com a bolsa vazia, só o nome da bolsa aparece.');
+          if (moedas === 7 && texto() !== 'bolsa do aventureiro moedas 7') return quase('Com 7 moedas, a bolsa precisa mostrar "Moedas: 7".');
+        } finally {
+          teste.desmontar();
+        }
+      }
+      return ok('Consertado!');
+    },
+  },
+  {
+    id: 'titulo-errado',
+    fase: 'portoes',
+    componente: 'Heroi',
+    arquivo: 'Heroi.jsx',
+    marca: 'nivel >= 20',
+    pista: 'O primeiro if que der certo é o que vale.',
+    missao: 'O Grimbaldo tem nível 31 e é uma lenda viva. Mas a placa dele diz Aventureiro.',
+    props: { nome: 'Grimbaldo', nivel: 31 },
+    codigo: {
+      web: `function titulo(nivel) {
+  if (nivel >= 5) return 'Aventureiro';
+  if (nivel >= 20) return 'Lenda';
+  return 'Novato';
+}
+
+export function Heroi({ nome, nivel }) {
+  return <p>{nome}: {titulo(nivel)}</p>;
+}
+`,
+      mobile: `import { Text } from 'react-native';
+
+function titulo(nivel) {
+  if (nivel >= 5) return 'Aventureiro';
+  if (nivel >= 20) return 'Lenda';
+  return 'Novato';
+}
+
+export function Heroi({ nome, nivel }) {
+  return <Text>{nome}: {titulo(nivel)}</Text>;
+}
+`,
+    },
+    testar({ Componente, modo, traduzir }) {
+      const casos = [
+        ['Grimbaldo', 31, 'Lenda'],
+        ['Tom', 2, 'Novato'],
+        ['Lia', 8, 'Aventureiro'],
+        ['Bia', 20, 'Lenda'],
+        ['Rui', 5, 'Aventureiro'],
+      ];
+      for (const [nome, nivel, esperado] of casos) {
+        const { teste, texto, bruto, problema } = abrir(<Componente nome={nome} nivel={nivel} />, { modo, traduzir });
+        try {
+          if (problema) return problema;
+          if (texto() === normalizar(`${nome}: ${esperado}`)) continue;
+          if (nivel > 20 && texto().endsWith('aventureiro')) {
+            return quase(
+              `Com nível ${nivel}, ${nome} virou Aventureiro. Ele passa no primeiro \`if\` que aparece, e o \`return\` sai da função ali mesmo: o \`if\` da Lenda nunca chega a ser lido.`
+            );
+          }
+          return quase(`Com nível ${nivel}, a placa diz "${bruto()}". Era pra ser ${esperado}.`);
+        } finally {
+          teste.desmontar();
+        }
+      }
+      return ok('Consertado!');
+    },
+  },
+  {
+    id: 'barqueiro',
+    fase: 'portoes',
+    componente: 'Barqueiro',
+    arquivo: 'Barqueiro.jsx',
+    marca: 'peso < 100',
+    pista: '"Até 100" inclui o próprio 100.',
+    missao: 'O barco aguenta até 100 quilos. O Tom pesa 100 certinho, e o barqueiro não deixou ele subir.',
+    props: { peso: 100 },
+    codigo: {
+      web: `export function Barqueiro({ peso }) {
+  return <p>{peso < 100 ? 'Pode subir no barco' : 'Pesado demais, o barco afunda'}</p>;
+}
+`,
+      mobile: `import { Text } from 'react-native';
+
+export function Barqueiro({ peso }) {
+  return <Text>{peso < 100 ? 'Pode subir no barco' : 'Pesado demais, o barco afunda'}</Text>;
+}
+`,
+    },
+    testar({ Componente, modo, traduzir }) {
+      for (const [peso, sobe] of [
+        [100, true],
+        [60, true],
+        [101, false],
+        [250, false],
+      ]) {
+        const { teste, texto, problema } = abrir(<Componente peso={peso} />, { modo, traduzir });
+        try {
+          if (problema) return problema;
+          if (texto() === (sobe ? 'pode subir no barco' : 'pesado demais o barco afunda')) continue;
+          if (peso === 100) {
+            return quase('Com 100 quilos certinho, o barqueiro barrou o Tom. O barco aguenta até 100, então o 100 também pode. Repare no que o `<` faz com o próprio 100.');
+          }
+          return quase(sobe ? `Com ${peso} quilos, o barco aguenta: era pra deixar subir.` : `Com ${peso} quilos, o barco afunda: era pra barrar.`);
+        } finally {
+          teste.desmontar();
+        }
+      }
+      return ok('Consertado!');
+    },
+  },
+  {
+    id: 'grimorio-chaves',
+    fase: 'ponte',
+    componente: 'Grimorio',
+    arquivo: 'Grimorio.jsx',
+    marca: { web: '<li key={magia}>', mobile: '<Text key={magia}>' },
+    pista: 'Com chaves, a arrow function precisa de return.',
+    missao: 'O grimório devia listar as três magias. As páginas estão em branco.',
+    codigo: {
+      web: `const MAGIAS = ['Bola de fogo', 'Raio', 'Escudo de gelo'];
+
+export function Grimorio() {
   return (
     <ul>
-      {TABUAS.map((tabua) => (
-        <li>{tabua}</li>
+      {MAGIAS.map((magia) => {
+        <li key={magia}>{magia}</li>;
+      })}
+    </ul>
+  );
+}
+`,
+      mobile: `import { Text, View } from 'react-native';
+
+const MAGIAS = ['Bola de fogo', 'Raio', 'Escudo de gelo'];
+
+export function Grimorio() {
+  return (
+    <View>
+      {MAGIAS.map((magia) => {
+        <Text key={magia}>{magia}</Text>;
+      })}
+    </View>
+  );
+}
+`,
+    },
+    testar({ Componente, modo, traduzir }) {
+      const { teste, texto, problema } = abrir(<Componente />, { modo, traduzir });
+      try {
+        if (problema) return problema;
+        const faltando = MAGIAS.filter((magia) => !texto().includes(normalizar(magia)));
+        if (faltando.length === MAGIAS.length) {
+          return quase(
+            'As páginas continuam em branco. O `map` passou pelas três magias, mas cada volta não devolveu nada. Repare na diferença entre uma arrow function com parênteses e uma com chaves.'
+          );
+        }
+        if (faltando.length) return quase(`Faltou a magia ${faltando.join(' e ')}.`);
+        return ok('Consertado!');
+      } finally {
+        teste.desmontar();
+      }
+    },
+  },
+  {
+    id: 'ranking-sort',
+    fase: 'ponte',
+    componente: 'Ranking',
+    arquivo: 'Ranking.jsx',
+    marca: '.sort()',
+    pista: 'Sem ajuda, o sort ordena como se fosse texto.',
+    missao: 'O ranking da corrida no labirinto devia ir do tempo mais rápido pro mais lento. Tem um 120 lá em cima.',
+    props: { tempos: [95, 120, 8] },
+    codigo: {
+      web: `export function Ranking({ tempos }) {
+  const ordem = [...tempos].sort();
+
+  return (
+    <ol>
+      {ordem.map((tempo) => (
+        <li key={tempo}>{tempo} segundos</li>
+      ))}
+    </ol>
+  );
+}
+`,
+      mobile: `import { Text, View } from 'react-native';
+
+export function Ranking({ tempos }) {
+  const ordem = [...tempos].sort();
+
+  return (
+    <View>
+      {ordem.map((tempo) => (
+        <Text key={tempo}>{tempo} segundos</Text>
+      ))}
+    </View>
+  );
+}
+`,
+    },
+    testar({ Componente, modo, traduzir }) {
+      for (const tempos of [
+        [95, 120, 8],
+        [300, 45, 1000, 7],
+      ]) {
+        const { teste, texto, problema } = abrir(<Componente tempos={tempos} />, { modo, traduzir });
+        try {
+          if (problema) return problema;
+          const lista = [...texto().matchAll(/(\d+) segundos/g)].map(([, tempo]) => Number(tempo));
+          const certa = [...tempos].sort((a, b) => a - b);
+          if (lista.join() === certa.join()) continue;
+          if (lista.join() === [...tempos].sort().join()) {
+            return quase(
+              `O ranking ficou ${lista.join(', ')}. Sem receber nada, o \`sort\` compara os números como se fossem palavras: o "120" vem antes do "8", igual no dicionário, porque o 1 vem antes do 8. Ele aceita uma função que diz como comparar dois tempos.`
+            );
+          }
+          return quase(`O ranking ficou ${lista.join(', ') || 'vazio'}. Era pra ser ${certa.join(', ')}, do mais rápido pro mais lento.`);
+        } finally {
+          teste.desmontar();
+        }
+      }
+      return ok('Consertado!');
+    },
+  },
+  {
+    id: 'radar-objeto',
+    fase: 'ponte',
+    componente: 'Radar',
+    arquivo: 'Radar.jsx',
+    marca: '>{inimigo}<',
+    pista: 'Cada item da lista é um objeto inteiro.',
+    missao: 'O radar devia listar o nome de cada inimigo por perto. Ele quebra assim que liga.',
+    codigo: {
+      web: `const INIMIGOS = [
+  { id: 1, nome: 'Rato gigante', perigo: 2 },
+  { id: 2, nome: 'Lodo verde', perigo: 1 },
+  { id: 3, nome: 'Morcego vampiro', perigo: 3 },
+];
+
+export function Radar() {
+  return (
+    <ul>
+      {INIMIGOS.map((inimigo) => (
+        <li key={inimigo.id}>{inimigo}</li>
       ))}
     </ul>
   );
@@ -822,27 +1086,34 @@ export function Ponte() {
 `,
       mobile: `import { Text, View } from 'react-native';
 
-const TABUAS = ['carvalho', 'pinho', 'cedro'];
+const INIMIGOS = [
+  { id: 1, nome: 'Rato gigante', perigo: 2 },
+  { id: 2, nome: 'Lodo verde', perigo: 1 },
+  { id: 3, nome: 'Morcego vampiro', perigo: 3 },
+];
 
-export function Ponte() {
+export function Radar() {
   return (
     <View>
-      {TABUAS.map((tabua) => (
-        <Text>{tabua}</Text>
+      {INIMIGOS.map((inimigo) => (
+        <Text key={inimigo.id}>{inimigo}</Text>
       ))}
     </View>
   );
 }
 `,
     },
-    testar({ Componente, modo, traduzir, avisos }) {
+    testar({ Componente, modo, traduzir }) {
       const { teste, texto, problema } = abrir(<Componente />, { modo, traduzir });
       try {
-        if (problema) return problema;
-        if (TABUAS.some((tabua) => !texto().includes(tabua))) return quase('Alguma tábua sumiu. As três precisam aparecer.');
-        if ([...avisos].some((aviso) => aviso.includes('key'))) {
-          return { ...quase('Cada item criado no `map` precisa de uma `key` única. Aqui o próprio nome serve: `key={tabua}`.'), esconderAvisos: true };
+        if (teste.erro && /Objects are not valid|#31/.test(String(teste.erro.message))) {
+          return quase(
+            'O radar quebrou na hora de mostrar os inimigos. Cada item da lista é um objeto inteiro, com id, nome e perigo, e o JSX não sabe desenhar um objeto. Mostre só o pedaço que importa.'
+          );
         }
+        if (problema) return problema;
+        const faltando = INIMIGOS.filter((inimigo) => !texto().includes(normalizar(inimigo)));
+        if (faltando.length) return quase(`O radar ligou, mas não mostrou: ${faltando.join(', ')}. Cada inimigo aparece pelo nome.`);
         return ok('Consertado!');
       } finally {
         teste.desmontar();
@@ -850,32 +1121,153 @@ export function Ponte() {
     },
   },
   {
-    id: 'rio-coluna',
+    id: 'barra-de-vida',
     fase: 'rio',
-    componente: 'Rio',
-    arquivo: 'Rio.jsx',
-    marca: "'column'",
-    pista: 'Lado a lado é \'row\'.',
-    missao: 'As pedras deviam ficar lado a lado, em fila, pro Tom atravessar.',
+    conceito: 'estilos',
+    componente: 'BarraDeVida',
+    arquivo: 'BarraDeVida.jsx',
+    marca: 'width: vida',
+    pista: 'Número sozinho no width vira pixel.',
+    missao: 'A barra devia mostrar quanto de vida o herói tem. Com 70 de 100, ela aparece quase vazia.',
+    props: { vida: 70 },
     codigo: {
-      web: `export function Rio() {
+      web: `export function BarraDeVida({ vida }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <span>pedra</span>
-      <span>pedra</span>
-      <span>pedra</span>
+    <div style={{ width: '100%', height: 14, background: '#3e2731' }}>
+      <div style={{ width: vida, height: '100%', background: '#e43b44' }} />
+    </div>
+  );
+}
+`,
+      mobile: `import { View } from 'react-native';
+
+export function BarraDeVida({ vida }) {
+  return (
+    <View style={{ width: '100%', height: 14, backgroundColor: '#3e2731' }}>
+      <View style={{ width: vida, height: '100%', backgroundColor: '#e43b44' }} />
+    </View>
+  );
+}
+`,
+    },
+    testar({ Componente, modo, traduzir }) {
+      for (const vida of [70, 25]) {
+        const { teste, problema } = abrir(<Componente vida={vida} />, { modo, traduzir }, { largura: 300 });
+        try {
+          if (problema) return problema;
+          const barra = teste.container.firstElementChild;
+          const cheia = barra?.firstElementChild;
+          if (!cheia) return quase('A barra precisa da parte vermelha, dentro da barra de fundo.');
+          const largura = cheia.getBoundingClientRect().width;
+          const parte = largura / barra.getBoundingClientRect().width;
+          if (Math.abs(parte - vida / 100) <= 0.02) continue;
+          if (Math.abs(largura - vida) < 1) {
+            return quase(
+              `Com ${vida} de vida, a barra encheu só ${Math.round(parte * 100)}%. Um número sozinho no \`width\` vira pixels: são ${vida} pixels, e não ${vida}% da barra.`
+            );
+          }
+          return quase(`Com ${vida} de vida, a barra encheu ${Math.round(parte * 100)}%. Era pra encher ${vida}%.`);
+        } finally {
+          teste.desmontar();
+        }
+      }
+      return ok('Consertado!');
+    },
+  },
+  {
+    id: 'pergaminho-ordem',
+    fase: 'rio',
+    conceito: 'estilos',
+    componente: 'Pergaminho',
+    arquivo: 'Pergaminho.jsx',
+    marca: { web: "color: 'gold', ...base", mobile: '[estilos.titulo, estilos.base]' },
+    pista: 'Quando o mesmo estilo aparece duas vezes, vale o último.',
+    missao: 'O título do pergaminho devia sair dourado. Ele sai branco, igual o resto do texto.',
+    codigo: {
+      web: `const base = { color: 'white', fontSize: 14 };
+
+export function Pergaminho() {
+  return (
+    <div>
+      <p style={{ color: 'gold', ...base }}>Feitiço proibido</p>
+      <p style={base}>Leia com cuidado.</p>
+    </div>
+  );
+}
+`,
+      mobile: `import { StyleSheet, Text, View } from 'react-native';
+
+const estilos = StyleSheet.create({
+  base: { color: 'white', fontSize: 14 },
+  titulo: { color: 'gold' },
+});
+
+export function Pergaminho() {
+  return (
+    <View>
+      <Text style={[estilos.titulo, estilos.base]}>Feitiço proibido</Text>
+      <Text style={estilos.base}>Leia com cuidado.</Text>
+    </View>
+  );
+}
+`,
+    },
+    testar({ Componente, modo, traduzir }) {
+      const { teste, problema } = abrir(<Componente />, { modo, traduzir });
+      try {
+        if (problema) return problema;
+        const textos = [...teste.container.querySelectorAll(modo === 'web' ? 'p' : '[data-rn="Text"]')];
+        const titulo = textos.find((elemento) => normalizar(elemento.textContent) === 'feitico proibido');
+        if (!titulo) return quase('Cadê o título "Feitiço proibido"?');
+        const estilo = getComputedStyle(titulo);
+        if (estilo.color !== 'rgb(255, 215, 0)') {
+          if (estilo.color === 'rgb(255, 255, 255)') {
+            return quase(
+              modo === 'web'
+                ? 'O título saiu branco, mesmo com o dourado escrito ali. O `...base` também traz uma cor, e num objeto, quando a mesma chave aparece duas vezes, a última passa por cima.'
+                : 'O título saiu branco, mesmo com o dourado ali. O `estilos.base` também traz uma cor, e numa lista de estilos, quem vem depois passa por cima de quem veio antes.'
+            );
+          }
+          return quase("O título precisa sair dourado ('gold').");
+        }
+        if (estilo.fontSize !== '14px') return quase('O título ficou dourado, mas perdeu o tamanho de letra do base.');
+        return ok('Consertado!');
+      } finally {
+        teste.desmontar();
+      }
+    },
+  },
+  {
+    id: 'estante-embrulhada',
+    fase: 'rio',
+    componente: 'Estante',
+    arquivo: 'Estante.jsx',
+    marca: { web: '<div>', mobile: '<View>' },
+    pista: 'O flex só arruma os filhos diretos.',
+    missao: 'Os três itens deviam ficar espalhados pela estante, um em cada ponta e um no meio. Estão todos amontoados num canto.',
+    codigo: {
+      web: `export function Estante() {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+      <div>
+        <span>Elmo</span>
+        <span>Escudo</span>
+        <span>Espada</span>
+      </div>
     </div>
   );
 }
 `,
       mobile: `import { Text, View } from 'react-native';
 
-export function Rio() {
+export function Estante() {
   return (
-    <View style={{ flexDirection: 'column', gap: 8 }}>
-      <Text>pedra</Text>
-      <Text>pedra</Text>
-      <Text>pedra</Text>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      <View>
+        <Text>Elmo</Text>
+        <Text>Escudo</Text>
+        <Text>Espada</Text>
+      </View>
     </View>
   );
 }
@@ -885,12 +1277,22 @@ export function Rio() {
       const { teste, problema } = abrir(<Componente />, { modo, traduzir }, { largura: 320 });
       try {
         if (problema) return problema;
-        const pedras = [...(teste.container.firstElementChild?.children ?? [])];
-        if (pedras.length !== 3) return quase('O rio precisa das três pedras.');
-        const caixas = pedras.map((pedra) => pedra.getBoundingClientRect());
-        const emFila = caixas.every((caixa, i) => i === 0 || (Math.abs(caixa.top - caixas[0].top) < 3 && caixa.left > caixas[i - 1].left));
-        if (!emFila) {
-          return quase("As pedras estão uma embaixo da outra. Pra ficarem lado a lado, a direção do flex é `'row'`.");
+        const estante = teste.container.firstElementChild;
+        const textos = [...teste.container.querySelectorAll(modo === 'web' ? 'span' : '[data-rn="Text"]')];
+        const itens = ['Elmo', 'Escudo', 'Espada'].map((nome) => textos.find((elemento) => elemento.textContent.trim() === nome));
+        if (!estante || itens.some((item) => !item)) return quase('A estante precisa dos três itens: Elmo, Escudo e Espada.');
+        const caixa = estante.getBoundingClientRect();
+        const [elmo, escudo, espada] = itens.map((item) => item.getBoundingClientRect());
+        const emFila =
+          Math.abs(elmo.top - escudo.top) < 3 &&
+          Math.abs(escudo.top - espada.top) < 3 &&
+          elmo.left < escudo.left &&
+          escudo.left < espada.left;
+        const nasPontas = Math.abs(elmo.left - caixa.left) < 3 && Math.abs(caixa.right - espada.right) < 3;
+        if (!emFila || !nasPontas) {
+          return quase(
+            'Os itens continuam amontoados. O `space-between` está na caixa de fora, só que lá dentro ela tem um filho só: a outra caixa, que embrulha os três. O flex só arruma quem está direto dentro dele.'
+          );
         }
         return ok('Consertado!');
       } finally {

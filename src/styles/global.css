@@ -3491,6 +3491,12 @@ pre {
   translate: 0 2px;
 }
 
+/* na caça, a caixa de fora do componente ocupa o painel todo: sem isso, um
+   space-between ou um width em % não teriam espaço pra aparecer */
+.caca__tela > div {
+  flex: 1;
+}
+
 .porta__folha {
   transform-box: fill-box;
   transform-origin: left center;
