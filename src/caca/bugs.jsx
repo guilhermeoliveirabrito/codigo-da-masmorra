@@ -15,6 +15,7 @@ import {
 // Os bugs que o goblin espalha. Cada um é de uma fase: só aparece depois que você passou dela.
 // codigo: o componente quebrado; testar: confere o conserto (igual ao verificar das fases)
 // marca: um pedaço da linha quebrada (a lupa usa pra achar a linha); pista: lembrete do assunto
+// conceito: quando o assunto do bug não é bem o da fase
 
 const esperar = (ms) => new Promise((pronto) => setTimeout(pronto, ms));
 
@@ -34,12 +35,26 @@ export function linhaDoBug(bug, modo, codigo = bug.codigo[modo]) {
 }
 
 const evento = (modo) => (modo === 'web' ? 'onClick' : 'onPress');
+const botaoDe = (modo) => (modo === 'web' ? '<button>' : '<Pressable>');
+
+// o texto da tela, com espaço entre um elemento e outro (o textContent gruda
+// "Bolsa do aventureiro" no "0" que vem depois)
+function lerTexto(container) {
+  const andarilho = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  let texto = '';
+  let pai = null;
+  for (let no = andarilho.nextNode(); no; no = andarilho.nextNode()) {
+    texto += no.parentNode === pai ? no.textContent : ` ${no.textContent}`;
+    pai = no.parentNode;
+  }
+  return texto.replace(/\s+/g, ' ').trim();
+}
 
 // desenha escondido e já confere erro e texto solto; quem chama desmonta no fim
 function abrir(elemento, { modo, traduzir }, opcoes) {
   const teste = desenharEscondido(elemento, opcoes?.espiao, opcoes);
-  const texto = () => normalizar(teste.container.textContent);
-  const bruto = () => teste.container.textContent.trim();
+  const texto = () => normalizar(lerTexto(teste.container));
+  const bruto = () => lerTexto(teste.container);
   let problema = null;
   if (teste.erro) problema = erro(traduzir(teste.erro));
   else if (modo === 'mobile') {
@@ -49,43 +64,19 @@ function abrir(elemento, { modo, traduzir }, opcoes) {
   return { teste, texto, bruto, problema };
 }
 
-// o conserto certo é a tela mostrar exatamente esse texto
-function textoIgual(esperado, dica) {
-  return ({ Componente, modo, traduzir }) => {
-    const { teste, texto, bruto, problema } = abrir(<Componente />, { modo, traduzir });
-    try {
-      if (problema) return problema;
-      if (texto() === normalizar(esperado)) return ok('Consertado!');
-      return quase(dica(bruto()));
-    } finally {
-      teste.desmontar();
-    }
-  };
+function acharBotaoPeloTexto(container, modo, texto) {
+  const botoes = container.querySelectorAll(modo === 'web' ? 'button' : '[data-rn="Pressable"]');
+  return [...botoes].find((botao) => normalizar(botao.textContent).includes(normalizar(texto)));
 }
 
-// alavanca: não pode disparar sozinha e dispara uma vez por clique
-function testarAlavanca(dicaDoClique) {
-  return ({ Componente, modo, traduzir }) => {
-    const espiao = criarEspiao();
-    const { teste, problema } = abrir(<Componente aoPuxar={espiao.fn} />, { modo, traduzir }, { espiao });
-    try {
-      if (problema) return problema;
-      if (espiao.chamadasDesenhando > 0) {
-        return quase(
-          `A alavanca disparou sozinha, na hora de aparecer. Passe a função sem os parênteses: \`${evento(modo)}={aoPuxar}\`. Com parênteses ela roda na hora.`
-        );
-      }
-      const botao = acharBotao(teste.container, modo);
-      if (!botao) return quase('Cadê a alavanca? Precisa ter um botão pra puxar.');
-      teste.clicar(botao);
-      if (espiao.chamadas === 0) return quase(dicaDoClique(modo));
-      if (espiao.chamadas > 1) return quase('Um clique só puxou a alavanca mais de uma vez.');
-      return ok('Consertado!');
-    } finally {
-      teste.desmontar();
-    }
-  };
-}
+// o desenharEscondido marca um espião só; assim ele marca todos
+const juntarEspioes = (...espioes) => ({
+  set desenhando(valor) {
+    espioes.forEach((espiao) => (espiao.desenhando = valor));
+  },
+});
+
+const ultimaChamada = (espiao) => espiao.argumentos[espiao.argumentos.length - 1] ?? [];
 
 // tocha: começa apagada (Acender) e cada clique troca
 function testarTocha(dicaDoComeco) {
@@ -131,110 +122,35 @@ const TABUAS = ['carvalho', 'pinho', 'cedro'];
 
 export const BUGS = [
   {
-    id: 'placa-letra',
+    id: 'taverna-comentario',
     fase: 'placa',
-    componente: 'Placa',
-    arquivo: 'Placa.jsx',
-    marca: 'masmorrra',
-    pista: 'Confira o texto letra por letra.',
-    missao: 'A placa devia dizer "Bem-vindo à masmorra". O goblin mexeu numa letra.',
+    componente: 'Cardapio',
+    arquivo: 'Cardapio.jsx',
+    marca: '// o preço',
+    pista: 'Dentro do JSX, o // não é comentário.',
+    missao: 'O cardápio da taverna está mostrando um recado que era só pro cozinheiro.',
+    dica: 'Comentário dentro do JSX vai entre chaves, assim: `{/* recado */}`.',
     codigo: {
-      web: `export function Placa() {
-  return <p>Bem-vindo à masmorrra</p>;
-}
-`,
-      mobile: `import { Text } from 'react-native';
-
-export function Placa() {
-  return <Text>Bem-vindo à masmorrra</Text>;
-}
-`,
-    },
-    testar: textoIgual('Bem-vindo à masmorra', (bruto) => `A placa está dizendo "${bruto}". Compare letra por letra com "Bem-vindo à masmorra".`),
-  },
-  {
-    id: 'placa-fecha',
-    fase: 'placa',
-    componente: 'Placa',
-    arquivo: 'Placa.jsx',
-    marca: 'Bem-vindo',
-    pista: 'Toda tag que abre precisa fechar.',
-    missao: 'A placa sumiu e o código nem roda. Tem uma tag que não fecha.',
-    dica: {
-      web: 'Toda tag que abre precisa fechar, com a barra: `<p>...</p>`.',
-      mobile: 'Toda tag que abre precisa fechar, com a barra: `<Text>...</Text>`.',
-    },
-    codigo: {
-      web: `export function Placa() {
-  return <p>Bem-vindo à masmorra<p>;
-}
-`,
-      mobile: `import { Text } from 'react-native';
-
-export function Placa() {
-  return <Text>Bem-vindo à masmorra<Text>;
-}
-`,
-    },
-    testar: textoIgual('Bem-vindo à masmorra', (bruto) => `A placa está dizendo "${bruto}", e devia ser "Bem-vindo à masmorra".`),
-  },
-  {
-    id: 'placa-return',
-    fase: 'placa',
-    componente: 'Placa',
-    arquivo: 'Placa.jsx',
-    marca: 'Bem-vindo',
-    pista: 'O componente precisa devolver o JSX.',
-    missao: 'O componente monta a placa, mas ela não aparece na tela.',
-    codigo: {
-      web: `export function Placa() {
-  <p>Bem-vindo à masmorra</p>;
-}
-`,
-      mobile: `import { Text } from 'react-native';
-
-export function Placa() {
-  <Text>Bem-vindo à masmorra</Text>;
-}
-`,
-    },
-    testar: textoIgual('Bem-vindo à masmorra', (bruto) =>
-      bruto ? `A placa está dizendo "${bruto}".` : 'A tela continua vazia. O JSX está ali, mas a função não devolve ele: falta o `return`.'
-    ),
-  },
-  {
-    id: 'cracha-nome',
-    fase: 'crachas',
-    componente: 'Turma',
-    arquivo: 'Turma.jsx',
-    marca: 'name="Lia"',
-    pista: 'O nome da prop tem que ser igual dos dois lados.',
-    missao: 'Cada crachá devia mostrar um nome: Lia e Tom. Um deles saiu em branco.',
-    codigo: {
-      web: `function Cracha(props) {
-  return <p>{props.nome}</p>;
-}
-
-export function Turma() {
+      web: `export function Cardapio() {
   return (
     <div>
-      <Cracha name="Lia" />
-      <Cracha nome="Tom" />
+      <h2>Taverna do Javali</h2>
+      // o preço sobe na sexta
+      <p>Ensopado de cogumelo: 5 moedas</p>
+      <p>Pão de pedra: 2 moedas</p>
     </div>
   );
 }
 `,
       mobile: `import { Text, View } from 'react-native';
 
-function Cracha(props) {
-  return <Text>{props.nome}</Text>;
-}
-
-export function Turma() {
+export function Cardapio() {
   return (
     <View>
-      <Cracha name="Lia" />
-      <Cracha nome="Tom" />
+      <Text>Taverna do Javali</Text>
+      // o preço sobe na sexta
+      <Text>Ensopado de cogumelo: 5 moedas</Text>
+      <Text>Pão de pedra: 2 moedas</Text>
     </View>
   );
 }
@@ -243,11 +159,19 @@ export function Turma() {
     testar({ Componente, modo, traduzir }) {
       const { teste, texto, problema } = abrir(<Componente />, { modo, traduzir });
       try {
-        if (problema) return problema;
-        if (!texto().includes('lia')) {
-          return quase('O crachá da Lia continua em branco. O Cracha lê `props.nome`, então a prop precisa se chamar `nome`.');
+        if (teste.erro) return problema;
+        if (texto().includes('o preco sobe')) {
+          return quase(
+            modo === 'web'
+              ? 'O recado do cozinheiro apareceu no cardápio, com as barras e tudo. Dentro do JSX, o `//` não vira comentário: vira texto, igual o resto.'
+              : 'O recado do cozinheiro apareceu solto no cardápio, com as barras e tudo (num celular de verdade, texto fora de um `<Text>` fecha o app). Dentro do JSX, o `//` não vira comentário: vira texto.'
+          );
         }
-        if (!texto().includes('tom')) return quase('Agora sumiu o nome do Tom.');
+        if (problema) return problema;
+        const linhas = ['taverna do javali', 'ensopado de cogumelo 5 moedas', 'pao de pedra 2 moedas'];
+        if (linhas.some((linha) => !texto().includes(linha))) {
+          return quase('O cardápio precisa continuar com o nome da taverna e os dois pratos.');
+        }
         return ok('Consertado!');
       } finally {
         teste.desmontar();
@@ -255,94 +179,434 @@ export function Turma() {
     },
   },
   {
-    id: 'cracha-chaves',
-    fase: 'crachas',
-    componente: 'Turma',
-    arquivo: 'Turma.jsx',
-    marca: 'Nome: props.nome',
-    pista: 'Variável dentro do JSX vai entre chaves.',
-    missao: 'O crachá devia mostrar "Nome: Lia", mas está escrevendo outra coisa.',
+    id: 'lapide-return',
+    fase: 'placa',
+    componente: 'Lapide',
+    arquivo: 'Lapide.jsx',
+    marca: 'return',
+    pista: 'Um return sozinho na linha não devolve o que vem embaixo.',
+    missao: 'A lápide devia ter um nome e um epitáfio. Está em branco, e o código parece todo certo.',
+    dica: 'Se abrir um parêntese depois do return, ele precisa fechar depois do JSX.',
     codigo: {
-      web: `function Cracha(props) {
-  return <p>Nome: props.nome</p>;
+      web: `export function Lapide() {
+  return
+    <div>
+      <h2>Aqui jaz Sir Teclado</h2>
+      <p>Esqueceu de salvar o arquivo</p>
+    </div>;
 }
+`,
+      mobile: `import { Text, View } from 'react-native';
 
-export function Turma() {
-  return <Cracha nome="Lia" />;
+export function Lapide() {
+  return
+    <View>
+      <Text>Aqui jaz Sir Teclado</Text>
+      <Text>Esqueceu de salvar o arquivo</Text>
+    </View>;
+}
+`,
+    },
+    testar({ Componente, modo, traduzir }) {
+      const { teste, texto, problema } = abrir(<Componente />, { modo, traduzir });
+      try {
+        if (problema) return problema;
+        if (!texto()) {
+          return quase(
+            'A lápide continua em branco. Quando o `return` fica sozinho no fim da linha, o JavaScript termina ele ali mesmo, sem nada: o JSX de baixo nunca é devolvido.'
+          );
+        }
+        if (!texto().includes('aqui jaz sir teclado') || !texto().includes('esqueceu de salvar o arquivo')) {
+          return quase('A lápide precisa do nome e do epitáfio.');
+        }
+        return ok('Consertado!');
+      } finally {
+        teste.desmontar();
+      }
+    },
+  },
+  {
+    id: 'grito-do-ogro',
+    fase: 'placa',
+    componente: 'Ogro',
+    arquivo: 'Ogro.jsx',
+    marca: 'toUpperCase',
+    pista: 'Sem parênteses, a função não roda.',
+    missao: 'O ogro devia gritar, todo em maiúsculas: "SAIAM DA MINHA PONTE!". Ele abre a boca e não sai nada.',
+    codigo: {
+      web: `const grito = 'saiam da minha ponte!';
+
+export function Ogro() {
+  return <p>O ogro gritou: {grito.toUpperCase}</p>;
 }
 `,
       mobile: `import { Text } from 'react-native';
 
-function Cracha(props) {
-  return <Text>Nome: props.nome</Text>;
-}
+const grito = 'saiam da minha ponte!';
 
-export function Turma() {
-  return <Cracha nome="Lia" />;
+export function Ogro() {
+  return <Text>O ogro gritou: {grito.toUpperCase}</Text>;
 }
 `,
     },
-    testar: textoIgual('Nome: Lia', (bruto) =>
-      /props/.test(bruto)
-        ? `O crachá está escrevendo "${bruto}" ao pé da letra. Pra usar a prop dentro do JSX, coloque entre chaves: \`{props.nome}\`.`
-        : `O crachá mostra "${bruto}", e devia ser "Nome: Lia".`
-    ),
+    testar({ Componente, modo, traduzir }) {
+      const { teste, bruto, problema } = abrir(<Componente />, { modo, traduzir });
+      try {
+        if (problema) return problema;
+        const fala = bruto();
+        if (fala === 'O ogro gritou: SAIAM DA MINHA PONTE!') return ok('Consertado!');
+        if (/gritou:?$/.test(fala)) {
+          return quase(
+            'O ogro abriu a boca e não saiu nada. O `toUpperCase` é uma função: do jeito que está, ela foi entregue inteira pro JSX, mas ninguém mandou ela rodar.'
+          );
+        }
+        if (fala.includes('saiam da minha ponte')) return quase('O ogro está falando baixinho. O grito precisa sair todo em maiúsculas.');
+        return quase(`O ogro está dizendo "${fala}", e devia ser "O ogro gritou: SAIAM DA MINHA PONTE!".`);
+      } finally {
+        teste.desmontar();
+      }
+    },
   },
   {
-    id: 'alavanca-parenteses',
-    fase: 'alavanca',
-    componente: 'Alavanca',
-    arquivo: 'Alavanca.jsx',
-    marca: 'aoPuxar()',
-    pista: 'Passe a função, não o resultado dela.',
-    missao: 'A alavanca só devia disparar quando alguém clicasse nela. Agora ela dispara sozinha.',
-    props: { aoPuxar: () => {} },
+    id: 'pocao-texto',
+    fase: 'crachas',
+    componente: 'Enfermaria',
+    arquivo: 'Enfermaria.jsx',
+    marca: 'cura="3"',
+    pista: 'Entre aspas, a prop chega como texto.',
+    missao: 'A poção cura 3 de vida. Quem tinha 7 devia ficar com 10, mas a conta deu um número esquisito.',
     codigo: {
-      web: `export function Alavanca({ aoPuxar }) {
-  return <button onClick={aoPuxar()}>Puxar</button>;
+      web: `function Pocao({ cura }) {
+  const vida = 7;
+  return <p>Vida depois da poção: {vida + cura}</p>;
+}
+
+export function Enfermaria() {
+  return <Pocao cura="3" />;
+}
+`,
+      mobile: `import { Text } from 'react-native';
+
+function Pocao({ cura }) {
+  const vida = 7;
+  return <Text>Vida depois da poção: {vida + cura}</Text>;
+}
+
+export function Enfermaria() {
+  return <Pocao cura="3" />;
+}
+`,
+    },
+    testar({ Componente, modo, traduzir }) {
+      const { teste, texto, bruto, problema } = abrir(<Componente />, { modo, traduzir });
+      try {
+        if (problema) return problema;
+        if (texto() === 'vida depois da pocao 10') return ok('Consertado!');
+        if (texto().endsWith('73')) {
+          return quase(
+            'A poção curou demais: a vida foi pra 73. O 7 não somou com o 3, ele grudou no 3, como se os dois fossem texto. Repare em como o 3 chega na `Pocao`.'
+          );
+        }
+        return quase(`A enfermaria está mostrando "${bruto()}". A vida devia ficar em 10.`);
+      } finally {
+        teste.desmontar();
+      }
+    },
+  },
+  {
+    id: 'moldura-vazia',
+    fase: 'crachas',
+    componente: 'Galeria',
+    arquivo: 'Galeria.jsx',
+    marca: '({ conteudo })',
+    pista: 'O que vai entre as tags chega numa prop de nome especial.',
+    missao: 'O retrato do Rei Goblin foi pendurado na galeria, mas a moldura está vazia.',
+    codigo: {
+      web: `function Moldura({ conteudo }) {
+  return (
+    <div>
+      {conteudo}
+      <p>Galeria real</p>
+    </div>
+  );
+}
+
+export function Galeria() {
+  return (
+    <Moldura>
+      <p>Retrato do Rei Goblin</p>
+    </Moldura>
+  );
+}
+`,
+      mobile: `import { Text, View } from 'react-native';
+
+function Moldura({ conteudo }) {
+  return (
+    <View>
+      {conteudo}
+      <Text>Galeria real</Text>
+    </View>
+  );
+}
+
+export function Galeria() {
+  return (
+    <Moldura>
+      <Text>Retrato do Rei Goblin</Text>
+    </Moldura>
+  );
+}
+`,
+    },
+    testar({ Componente, modo, traduzir }) {
+      const { teste, texto, problema } = abrir(<Componente />, { modo, traduzir });
+      try {
+        if (problema) return problema;
+        if (!texto().includes('retrato do rei goblin')) {
+          return quase(
+            'A moldura continua vazia. O retrato foi colocado entre `<Moldura>` e `</Moldura>`, e o que vai ali dentro não chega com o nome que você escolher: chega sempre numa prop com um nome especial.'
+          );
+        }
+        if (!texto().includes('galeria real')) return quase('A plaquinha "Galeria real" sumiu da moldura.');
+        return ok('Consertado!');
+      } finally {
+        teste.desmontar();
+      }
+    },
+  },
+  {
+    id: 'escudo-minusculo',
+    fase: 'crachas',
+    conceito: 'componentes',
+    componente: 'Arsenal',
+    arquivo: 'Arsenal.jsx',
+    marca: '<escudo',
+    pista: 'No JSX, tag com letra minúscula é tag do HTML.',
+    missao: 'O arsenal devia mostrar o escudo da Lia. O componente do escudo existe, mas não aparece.',
+    codigo: {
+      web: `function escudo({ dono }) {
+  return <p>Escudo de {dono}</p>;
+}
+
+export function Arsenal() {
+  return (
+    <div>
+      <h2>Arsenal do castelo</h2>
+      <escudo dono="Lia" />
+    </div>
+  );
+}
+`,
+      mobile: `import { Text, View } from 'react-native';
+
+function escudo({ dono }) {
+  return <Text>Escudo de {dono}</Text>;
+}
+
+export function Arsenal() {
+  return (
+    <View>
+      <Text>Arsenal do castelo</Text>
+      <escudo dono="Lia" />
+    </View>
+  );
+}
+`,
+    },
+    testar({ Componente, modo, traduzir }) {
+      const { teste, texto, problema } = abrir(<Componente />, { modo, traduzir });
+      try {
+        if (teste.erro && String(teste.erro.message).includes('<escudo>')) {
+          return quase(
+            'O escudo derrubou a tela. No JSX, uma tag com letra minúscula é tag do HTML (e no celular nem existe HTML): o React nem chegou a olhar pro seu componente.'
+          );
+        }
+        if (problema) return problema;
+        if (!texto().includes('escudo de lia')) {
+          return quase(
+            'O escudo não apareceu. No JSX, uma tag com letra minúscula é tag do HTML: o React procurou um `<escudo>` do navegador, que não existe, e nem olhou pro seu componente.'
+          );
+        }
+        if (!texto().includes('arsenal do castelo')) return quase('O nome do arsenal sumiu.');
+        return ok('Consertado!');
+      } finally {
+        teste.desmontar();
+      }
+    },
+  },
+  {
+    id: 'botao-runico',
+    fase: 'alavanca',
+    componente: 'Feiticeiro',
+    arquivo: 'Feiticeiro.jsx',
+    marca: { web: '<button>', mobile: '<Pressable>' },
+    pista: 'Componente seu não repassa o evento sozinho.',
+    missao: 'O feitiço devia sair quando alguém aperta o botão rúnico. O botão aparece, mas não faz nada.',
+    props: { lancar: () => {} },
+    codigo: {
+      web: `function BotaoRunico({ texto }) {
+  return <button>{texto}</button>;
+}
+
+export function Feiticeiro({ lancar }) {
+  return <BotaoRunico texto="Lançar feitiço" onClick={lancar} />;
 }
 `,
       mobile: `import { Pressable, Text } from 'react-native';
 
-export function Alavanca({ aoPuxar }) {
+function BotaoRunico({ texto }) {
   return (
-    <Pressable onPress={aoPuxar()}>
-      <Text>Puxar</Text>
+    <Pressable>
+      <Text>{texto}</Text>
+    </Pressable>
+  );
+}
+
+export function Feiticeiro({ lancar }) {
+  return <BotaoRunico texto="Lançar feitiço" onPress={lancar} />;
+}
+`,
+    },
+    testar({ Componente, modo, traduzir }) {
+      const lancar = criarEspiao();
+      const { teste, problema } = abrir(<Componente lancar={lancar.fn} />, { modo, traduzir }, { espiao: lancar });
+      try {
+        if (problema) return problema;
+        if (lancar.chamadasDesenhando > 0) return quase('O feitiço saiu sozinho, antes de alguém apertar o botão.');
+        const botao = acharBotao(teste.container, modo);
+        if (!botao) return quase('Cadê o botão rúnico?');
+        teste.clicar(botao);
+        if (lancar.chamadas === 0) {
+          return quase(
+            `O botão foi apertado e o feitiço não saiu. O Feiticeiro entrega o \`${evento(modo)}\` pro BotaoRunico, só que uma prop não faz nada sozinha: alguém precisa passar ela pro \`${botaoDe(modo)}\` de verdade.`
+          );
+        }
+        if (lancar.chamadas > 1) return quase('Um aperto só lançou o feitiço mais de uma vez.');
+        return ok('Consertado!');
+      } finally {
+        teste.desmontar();
+      }
+    },
+  },
+  {
+    id: 'flecha-de-fogo',
+    fase: 'alavanca',
+    componente: 'Arqueiro',
+    arquivo: 'Arqueiro.jsx',
+    marca: '() => atirar}',
+    pista: 'A arrow function cita o atirar, mas não chama.',
+    missao: 'O arqueiro tem duas flechas. A comum voa certinho; a de fogo não sai do arco.',
+    props: { atirar: () => {} },
+    codigo: {
+      web: `export function Arqueiro({ atirar }) {
+  return (
+    <div>
+      <button onClick={() => atirar('comum')}>Flecha comum</button>
+      <button onClick={() => atirar}>Flecha de fogo</button>
+    </div>
+  );
+}
+`,
+      mobile: `import { Pressable, Text, View } from 'react-native';
+
+export function Arqueiro({ atirar }) {
+  return (
+    <View>
+      <Pressable onPress={() => atirar('comum')}>
+        <Text>Flecha comum</Text>
+      </Pressable>
+      <Pressable onPress={() => atirar}>
+        <Text>Flecha de fogo</Text>
+      </Pressable>
+    </View>
+  );
+}
+`,
+    },
+    testar({ Componente, modo, traduzir }) {
+      const atirar = criarEspiao();
+      const { teste, problema } = abrir(<Componente atirar={atirar.fn} />, { modo, traduzir }, { espiao: atirar });
+      try {
+        if (problema) return problema;
+        if (atirar.chamadasDesenhando > 0) return quase('O arqueiro atirou sozinho, antes de alguém clicar.');
+        const fogo = acharBotaoPeloTexto(teste.container, modo, 'fogo');
+        const comum = acharBotaoPeloTexto(teste.container, modo, 'comum');
+        if (!fogo || !comum) return quase('O arqueiro precisa dos dois botões: Flecha comum e Flecha de fogo.');
+        teste.clicar(fogo);
+        if (atirar.chamadas === 0) {
+          return quase(
+            'Clicar na flecha de fogo não fez nada. A arrow function roda no clique, mas lá dentro o `atirar` só aparece, sem ser chamado. Compare com a flecha comum.'
+          );
+        }
+        const [tipo] = ultimaChamada(atirar);
+        if (tipo !== 'fogo') {
+          if (tipo === undefined) return quase("A flecha saiu, mas sem dizer qual é. O `atirar` precisa receber 'fogo'.");
+          if (typeof tipo === 'object') {
+            return quase("A flecha saiu, mas o `atirar` recebeu o evento do clique no lugar do tipo da flecha. Ele precisa receber 'fogo'.");
+          }
+          return quase(`A flecha saiu como "${tipo}". Ela é de fogo: o \`atirar\` precisa receber 'fogo'.`);
+        }
+        teste.clicar(comum);
+        if (atirar.chamadas !== 2 || ultimaChamada(atirar)[0] !== 'comum') return quase('Agora a flecha comum parou de funcionar.');
+        return ok('Consertado!');
+      } finally {
+        teste.desmontar();
+      }
+    },
+  },
+  {
+    id: 'portal-e-gongo',
+    fase: 'alavanca',
+    componente: 'Portal',
+    arquivo: 'Portal.jsx',
+    marca: '&& tocarGongo()',
+    pista: 'O && não quer dizer "e depois".',
+    missao: 'Abrir o portal devia fazer duas coisas: abrir e tocar o gongo. O portal abre, mas o gongo fica mudo.',
+    props: { abrir: () => {}, tocarGongo: () => {} },
+    codigo: {
+      web: `export function Portal({ abrir, tocarGongo }) {
+  return <button onClick={() => abrir() && tocarGongo()}>Abrir o portal</button>;
+}
+`,
+      mobile: `import { Pressable, Text } from 'react-native';
+
+export function Portal({ abrir, tocarGongo }) {
+  return (
+    <Pressable onPress={() => abrir() && tocarGongo()}>
+      <Text>Abrir o portal</Text>
     </Pressable>
   );
 }
 `,
     },
-    testar: testarAlavanca((modo) => `Clicar na alavanca não fez nada. Passe a função pro \`${evento(modo)}\`, sem parênteses.`),
-  },
-  {
-    id: 'alavanca-nome',
-    fase: 'alavanca',
-    componente: 'Alavanca',
-    arquivo: 'Alavanca.jsx',
-    marca: { web: 'onclick', mobile: 'onpress' },
-    pista: 'Evento no React tem maiúscula no meio.',
-    missao: 'Clicar na alavanca não faz nada. Parece certo, mas tem uma letra fora do lugar.',
-    props: { aoPuxar: () => {} },
-    codigo: {
-      web: `export function Alavanca({ aoPuxar }) {
-  return <button onclick={aoPuxar}>Puxar</button>;
-}
-`,
-      mobile: `import { Pressable, Text } from 'react-native';
-
-export function Alavanca({ aoPuxar }) {
-  return (
-    <Pressable onpress={aoPuxar}>
-      <Text>Puxar</Text>
-    </Pressable>
-  );
-}
-`,
+    testar({ Componente, modo, traduzir }) {
+      const portal = criarEspiao();
+      const gongo = criarEspiao();
+      const { teste, problema } = abrir(
+        <Componente abrir={portal.fn} tocarGongo={gongo.fn} />,
+        { modo, traduzir },
+        { espiao: juntarEspioes(portal, gongo) }
+      );
+      try {
+        if (problema) return problema;
+        if (portal.chamadasDesenhando || gongo.chamadasDesenhando) return quase('O portal agiu sozinho, antes de alguém clicar.');
+        const botao = acharBotao(teste.container, modo);
+        if (!botao) return quase('Cadê o botão do portal?');
+        teste.clicar(botao);
+        if (portal.chamadas === 0 && gongo.chamadas === 0) return quase('Clicar no botão não fez nada.');
+        if (gongo.chamadas === 0) {
+          return quase(
+            'O portal abriu, mas o gongo ficou mudo. O `&&` só olha o que vem depois dele quando o lado esquerdo dá verdadeiro, e o `abrir()` não devolve nada. Pra fazer duas coisas no clique, cada uma precisa ser chamada por conta própria.'
+          );
+        }
+        if (portal.chamadas === 0) return quase('Agora o gongo toca, mas o portal não abre.');
+        if (portal.chamadas > 1 || gongo.chamadas > 1) return quase('Um clique só abriu o portal (ou tocou o gongo) mais de uma vez.');
+        return ok('Consertado!');
+      } finally {
+        teste.desmontar();
+      }
     },
-    testar: testarAlavanca(
-      (modo) => `O clique não chega na alavanca. No React, o nome do evento tem uma maiúscula no meio: \`${evento(modo)}\`.`
-    ),
   },
   {
     id: 'tocha-const',

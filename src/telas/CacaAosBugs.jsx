@@ -28,7 +28,7 @@ function embaralhar(lista) {
 }
 
 const relogio = (segundos) => `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, '0')}`;
-export const conceitoDo = (bug) => fases.find((fase) => fase.id === bug.fase)?.conceito;
+export const conceitoDo = (bug) => bug.conceito ?? fases.find((fase) => fase.id === bug.fase)?.conceito;
 const PLACAR_ZERADO = { pontos: 0, combo: 1, melhorCombo: 1, consertados: 0 };
 
 // só entra bug de fase que o jogador já passou nesse modo
