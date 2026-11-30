@@ -65,14 +65,17 @@ export function desenharEscondido(elemento, espiao, { largura } = {}) {
   };
 }
 
-// conta as chamadas e se alguma foi durante o render (o abrirPorta() com parênteses)
+// conta as chamadas, guarda o que cada uma recebeu e se alguma foi durante o render
+// (o abrirPorta() com parênteses)
 export function criarEspiao() {
   const espiao = {
     chamadas: 0,
     chamadasDesenhando: 0,
+    argumentos: [],
     desenhando: false,
-    fn: () => {
+    fn: (...valores) => {
       espiao.chamadas += 1;
+      espiao.argumentos.push(valores);
       if (espiao.desenhando) espiao.chamadasDesenhando += 1;
     },
   };
