@@ -30,9 +30,11 @@ export function useGoblin(primeira = FALAS.oi) {
 }
 
 // roda o código só pra mostrar no painel como ele está (quebrado ou não)
+// as props vão junto com o componente: na troca de bug, o antigo não recebe as do novo
 export function useTelaDoBug(modo) {
   const [tela, setTela] = useState(null);
   const cenarioRef = useRef(null);
+  const vezRef = useRef(0);
 
   useEffect(() => () => cenarioRef.current?.limpar(), []);
 
@@ -45,7 +47,8 @@ export function useTelaDoBug(modo) {
         const { executar } = await carregarMotor();
         const modulo = executar(codigo, modo, new Set(), { aoErroEmEvento: () => {}, ambiente: cenario.ambiente });
         const { Componente } = pegarComponente(modulo, bug.componente);
-        setTela(Componente ? { Componente, vez: Date.now() } : null);
+        vezRef.current += 1;
+        setTela(Componente ? { Componente, props: bug.props ?? {}, vez: vezRef.current } : null);
       } catch {
         setTela(null);
       }
@@ -71,11 +74,18 @@ function Painel() {
   );
 }
 
-export function CenaDoBug({ modo, bug, tela, goblin, ganho }) {
+// a Tela é nova a cada código rodado: se o anterior quebrou, o erro não fica preso nela
+export function CenaDoBug({ modo, tela, goblin, ganho }) {
   return (
     <Cena tochas={[134, 178]} fundo={<Painel />}>
-      <Tela modo={modo} vazio="quebrado" className="painel__tela caca__tela" style={posicao(12, 12, 92, 46)}>
-        {tela && <tela.Componente key={tela.vez} {...(bug?.props ?? {})} />}
+      <Tela
+        key={tela?.vez ?? 'vazia'}
+        modo={modo}
+        vazio="quebrado"
+        className="painel__tela caca__tela"
+        style={posicao(12, 12, 92, 46)}
+      >
+        {tela && <tela.Componente {...tela.props} />}
       </Tela>
       <div className="bugado" style={{ ...posicao(158, 78, 16, 21), '--meio': '4.17cqw' }}>
         <Sprite

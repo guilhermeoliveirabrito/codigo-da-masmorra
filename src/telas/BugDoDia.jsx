@@ -173,7 +173,7 @@ export function BugDoDia({ modo, disponiveis, hoje, desafio, aoConsertar, aoVolt
       </header>
 
       <section className="caca__mundo" aria-label="Cena">
-        <CenaDoBug modo={modo} bug={bug} tela={tela} goblin={goblin} />
+        <CenaDoBug modo={modo} tela={tela} goblin={goblin} />
         <p className="caca__missao">
           <span className="etiqueta">{conceitoDo(bug)}</span>
           {bug.missao}

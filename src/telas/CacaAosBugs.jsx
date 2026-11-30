@@ -249,7 +249,7 @@ export function CacaAosBugs({ modo, concluidas, recorde, tocaAberta, aoTerminar,
       </header>
 
       <section className="caca__mundo" aria-label="Cena">
-        <CenaDoBug modo={modo} bug={bug} tela={tela} goblin={goblin} ganho={ganho} />
+        <CenaDoBug modo={modo} tela={tela} goblin={goblin} ganho={ganho} />
         {bug && (
           <p className="caca__missao">
             <span className="etiqueta">{conceitoDo(bug)}</span>
