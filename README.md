@@ -29,7 +29,9 @@ Passar de fase dá moedas: 20 na primeira vez mais 10 por estrela, e depois só 
 
 ## Caça aos bugs
 
-Modo arcade liberado depois da primeira fase: o goblin Bugado quebra componentes e você tem 3 minutos pra consertar o máximo que conseguir. São 18 bugs (`src/caca/bugs.jsx`), e só entram os das fases que você já passou no modo escolhido. Consertos seguidos aumentam o combo, pular zera, e o recorde fica salvo por modo. Se travar, a lupa mostra a linha do problema e uma pista, mas aí o conserto vale metade.
+Modo arcade liberado depois da primeira fase: o goblin Bugado quebra componentes e você tem 3 minutos pra consertar o máximo que conseguir. São 30 bugs (`src/caca/bugs.jsx`), três de cada fase, e só entram os das fases que você já passou no modo escolhido. Consertos seguidos aumentam o combo, pular zera, e o recorde fica salvo por modo. Se travar, a lupa mostra a linha do problema e uma pista, mas aí o conserto vale metade.
+
+Nenhum bug repete o cenário das fases (tem cardápio de taverna, bomba com contagem, radar de inimigos, busca de salas...), e o erro quase nunca está escrito na cara: um `return` sozinho na linha, um `0` que escapa do `&&`, um `sort` que ordena número como se fosse texto, um intervalo que lembra de um valor velho, um `setState` que apaga o resto do objeto. Cada um é conferido rodando o componente de verdade, então vale qualquer conserto que funcione, e não só um jeito certo.
 
 Tem também o bug do dia: um bug por dia, sorteado pela data entre os das fases que você já passou, e sem relógio. Consertar dá moedas e conta numa sequência de dias seguidos, que vale mais a cada dia. Um calendário mostra as últimas 4 semanas: dá pra jogar o bug de um dia que passou, que vale 10 moedas no primeiro conserto e não conta na sequência.
 
