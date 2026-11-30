@@ -1,19 +1,22 @@
 name: Bug do dia
 
-# O bug do dia vira sozinho no jogo, pela data. Este workflow confere todo dia, logo depois
-# da meia-noite de Brasília, se o sorteio continua certo (um bug diferente por dia, todos
-# aparecendo antes de repetir) e se o site está no ar. Se algum passo falhar, o GitHub
-# manda e-mail. Roda também quando o sorteio ou os bugs mudam, e dá pra rodar na mão.
+# O bug do dia é inventado no navegador de quem joga, a partir da data (src/caca/gerador):
+# não tem servidor nem commit por dia. Este workflow confere todo dia, logo depois da
+# meia-noite de Brasília, que os bugs de hoje e dos próximos 6 dias saem certos: pra cada
+# nível (de 1 a 10 fases feitas) e pros dois modos, o bug é gerado num Chrome, o código
+# quebrado não pode passar e o código certo tem que passar. Também roda os testes do
+# sorteio e das peças e vê se o site está no ar. Se algum passo falhar, o GitHub manda
+# e-mail. Roda também quando o código muda, e dá pra rodar na mão.
 #
 # O GitHub pausa agendamentos de repositório público depois de 60 dias sem nenhum commit;
 # se acontecer, é só reativar na aba Actions.
 on:
   schedule:
-    - cron: '7 3 * * *' # 00:07 em Brasília (o GitHub às vezes atrasa alguns minutos)
+    - cron: '7 3 * * *' # 00:07 em Brasília (o GitHub às vezes atrasa)
   push:
     branches: [main]
     paths:
-      - 'src/caca/**'
+      - 'src/**'
       - 'testes/**'
       - '.github/workflows/bug-do-dia.yml'
   workflow_dispatch:
@@ -24,7 +27,7 @@ permissions:
 jobs:
   conferir:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
 
@@ -32,11 +35,19 @@ jobs:
         with:
           node-version: 22
 
-      - name: Testes do sorteio
-        run: node --test testes/bug-do-dia.test.js
+      # o esbuild monta a página de teste e o puppeteer-core usa o Chrome que já vem na máquina
+      - name: Dependências
+        run: |
+          npm install --no-audit --no-fund
+          npm install --no-save --no-audit --no-fund esbuild puppeteer-core
 
-      - name: Bug de hoje
-        run: node testes/bug-de-hoje.js >> "$GITHUB_STEP_SUMMARY"
+      - name: Testes do sorteio e das peças
+        run: node --test testes/bug-do-dia.test.js testes/gerador.test.js
+
+      - name: Bugs de hoje e dos próximos dias
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node testes/gerador/conferir-dias.cjs 7 >> "$GITHUB_STEP_SUMMARY"
 
       - name: Site no ar
         run: |
