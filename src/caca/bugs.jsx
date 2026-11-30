@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { criarRelogio, criarServidor } from '../motor/ambiente';
 import {
@@ -87,8 +88,37 @@ const juntarEspioes = (...espioes) => ({
 
 const ultimaChamada = (espiao) => espiao.argumentos[espiao.argumentos.length - 1] ?? [];
 
+// a resposta não chega na hora: dá tempo da tela desenhar (e quebrar) enquanto espera
+const esperarOCorvo = (teste) => esperarAte(() => teste.erro, 60);
+
+// roda o código de novo com o relógio de mentira: o tempo só anda quando o teste manda
+function montarComRelogio(montar, Componente) {
+  const relogio = criarRelogio();
+  const Montado = montar(relogio.ambiente) ?? Componente;
+  return { relogio, Montado, andar: (ms) => relogio.avancar(ms, (funcao) => flushSync(funcao)) };
+}
+
+// deixa o teste trocar uma prop com o componente já na tela
+function Trocador({ Componente, prop, inicial, controle, ...resto }) {
+  const [valor, setValor] = useState(inicial);
+  controle.trocar = setValor;
+  return <Componente {...resto} {...{ [prop]: valor }} />;
+}
+
+// o que os servidores de mentira respondem
+const CARTA = { de: 'Lia', texto: 'O tesouro está embaixo da terceira tocha.' };
+const RECOMPENSAS = {
+  total: 2,
+  recompensas: [
+    { id: 1, nome: 'Anel de prata' },
+    { id: 2, nome: 'Botas velozes' },
+  ],
+};
+const PREVISAO = { ceu: 'chuva de sapos' };
+
 const MAGIAS = ['Bola de fogo', 'Raio', 'Escudo de gelo'];
 const INIMIGOS = ['Rato gigante', 'Lodo verde', 'Morcego vampiro'];
+const SALAS = ['Cripta antiga', 'Biblioteca', 'Forja do anão', 'Cripta real'];
 
 export const BUGS = [
   {
@@ -1301,138 +1331,209 @@ export function Estante() {
     },
   },
   {
-    id: 'porta-limpeza',
+    id: 'relogio-congelado',
     fase: 'porta',
-    componente: 'Ampulheta',
-    arquivo: 'Ampulheta.jsx',
-    marca: 'setInterval(tique, 1000)',
-    pista: 'O efeito pode devolver uma função de limpeza.',
-    missao: 'A ampulheta continua batendo depois que sai da tela. Falta arrumar a bagunça no fim.',
-    props: { tique: () => {} },
+    componente: 'Relogio',
+    arquivo: 'Relogio.jsx',
+    marca: 'setSegundos(segundos + 1)',
+    pista: 'O intervalo lembra do segundos do começo.',
+    missao: 'O relógio da masmorra devia contar os segundos. Ele chega no 1 e congela.',
+    codigo: {
+      web: `import { useEffect, useState } from 'react';
+
+export function Relogio() {
+  const [segundos, setSegundos] = useState(0);
+
+  useEffect(() => {
+    const id = setInterval(() => setSegundos(segundos + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  return <p>Tempo na masmorra: {segundos}s</p>;
+}
+`,
+      mobile: `import { useEffect, useState } from 'react';
+import { Text } from 'react-native';
+
+export function Relogio() {
+  const [segundos, setSegundos] = useState(0);
+
+  useEffect(() => {
+    const id = setInterval(() => setSegundos(segundos + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  return <Text>Tempo na masmorra: {segundos}s</Text>;
+}
+`,
+    },
+    testar({ Componente, modo, traduzir, montar }) {
+      let tempo;
+      try {
+        tempo = montarComRelogio(montar, Componente);
+      } catch (e) {
+        return erro(traduzir(e));
+      }
+      const { relogio, Montado, andar } = tempo;
+      const { teste, texto, problema } = abrir(<Montado />, { modo, traduzir });
+      try {
+        if (problema) return problema;
+        const segundos = () => texto().match(/masmorra (\d+)/)?.[1];
+        if (segundos() !== '0') return quase('O relógio devia começar no 0.');
+        andar(1000);
+        if (relogio.erro) return erro(traduzir(relogio.erro));
+        if (segundos() === '0') return quase('O relógio nem saiu do 0. O intervalo precisa somar 1 a cada segundo.');
+        andar(3000);
+        if (relogio.erro) return erro(traduzir(relogio.erro));
+        if (segundos() === '1') {
+          return quase(
+            'O relógio foi pro 1 e congelou. O intervalo foi criado uma vez só, quando o relógio apareceu, e a função dele lembra do `segundos` daquela hora: 0. Toda volta ela faz a mesma conta, 0 + 1, em vez de somar em cima do valor mais novo.'
+          );
+        }
+        if (segundos() !== '4') return quase(`Depois de 4 segundos, o relógio marcou ${segundos() ?? 'nada'}.`);
+        return ok('Consertado!');
+      } finally {
+        teste.desmontar();
+      }
+    },
+  },
+  {
+    id: 'bomba-sem-freio',
+    fase: 'porta',
+    componente: 'Bomba',
+    arquivo: 'Bomba.jsx',
+    marca: 'setFalta((f) => f - 1)',
+    pista: 'Ninguém mandou a contagem parar no zero.',
+    missao: 'A bomba do goblin conta 3, 2, 1 e explode. Só que, depois do BUM, ela continua contando.',
+    codigo: {
+      web: `import { useEffect, useState } from 'react';
+
+export function Bomba() {
+  const [falta, setFalta] = useState(3);
+
+  useEffect(() => {
+    const id = setInterval(() => setFalta((f) => f - 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  if (falta === 0) return <p>BUM!</p>;
+  return <p>Explode em {falta}...</p>;
+}
+`,
+      mobile: `import { useEffect, useState } from 'react';
+import { Text } from 'react-native';
+
+export function Bomba() {
+  const [falta, setFalta] = useState(3);
+
+  useEffect(() => {
+    const id = setInterval(() => setFalta((f) => f - 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  if (falta === 0) return <Text>BUM!</Text>;
+  return <Text>Explode em {falta}...</Text>;
+}
+`,
+    },
+    testar({ Componente, modo, traduzir, montar }) {
+      let tempo;
+      try {
+        tempo = montarComRelogio(montar, Componente);
+      } catch (e) {
+        return erro(traduzir(e));
+      }
+      const { relogio, Montado, andar } = tempo;
+      const { teste, bruto, problema } = abrir(<Montado />, { modo, traduzir });
+      try {
+        if (problema) return problema;
+        if (bruto() !== 'Explode em 3...') return quase('A bomba devia começar mostrando "Explode em 3...".');
+        andar(1000);
+        if (relogio.erro) return erro(traduzir(relogio.erro));
+        if (bruto() !== 'Explode em 2...') return quase('Depois de 1 segundo, a bomba devia estar em 2.');
+        andar(2000);
+        if (bruto() !== 'BUM!') return quase(`Depois de 3 segundos, a bomba devia fazer BUM! Ela mostrou "${bruto()}".`);
+        andar(4000);
+        if (relogio.erro) return erro(traduzir(relogio.erro));
+        if (bruto() !== 'BUM!') {
+          return quase(
+            `Depois do BUM, a bomba voltou a contar e foi parar em "${bruto()}". O intervalo continua batendo, e cada batida tira mais um. A contagem precisa parar no zero.`
+          );
+        }
+        return ok('Consertado!');
+      } finally {
+        teste.desmontar();
+      }
+    },
+  },
+  {
+    id: 'vigia-corredor',
+    fase: 'porta',
+    componente: 'Vigia',
+    arquivo: 'Vigia.jsx',
+    marca: '}, []);',
+    pista: 'A lista no fim do efeito diz quando ele começa de novo.',
+    missao: 'O vigia trocou de corredor, do norte pro sul. A tela mudou, mas ele continua avisando do norte.',
+    props: { corredor: 'norte', avisar: () => {} },
     codigo: {
       web: `import { useEffect } from 'react';
 
-export function Ampulheta({ tique }) {
+export function Vigia({ corredor, avisar }) {
   useEffect(() => {
-    setInterval(tique, 1000);
+    const id = setInterval(() => avisar(corredor), 1000);
+    return () => clearInterval(id);
   }, []);
 
-  return <p>Tic-tac...</p>;
+  return <p>De olho no corredor {corredor}</p>;
 }
 `,
       mobile: `import { useEffect } from 'react';
 import { Text } from 'react-native';
 
-export function Ampulheta({ tique }) {
+export function Vigia({ corredor, avisar }) {
   useEffect(() => {
-    setInterval(tique, 1000);
+    const id = setInterval(() => avisar(corredor), 1000);
+    return () => clearInterval(id);
   }, []);
 
-  return <Text>Tic-tac...</Text>;
+  return <Text>De olho no corredor {corredor}</Text>;
 }
 `,
     },
     testar({ Componente, modo, traduzir, montar }) {
-      const relogio = criarRelogio();
-      let Ampulheta;
+      let tempo;
       try {
-        Ampulheta = montar(relogio.ambiente) ?? Componente;
+        tempo = montarComRelogio(montar, Componente);
       } catch (e) {
         return erro(traduzir(e));
       }
-      const tique = criarEspiao();
-      const { teste, problema } = abrir(<Ampulheta tique={tique.fn} />, { modo, traduzir });
-      const andar = (ms) => relogio.avancar(ms, (funcao) => flushSync(funcao));
-      let desmontado = false;
+      const { relogio, Montado, andar } = tempo;
+      const avisar = criarEspiao();
+      const controle = {};
+      const { teste, texto, problema } = abrir(
+        <Trocador Componente={Montado} prop="corredor" inicial="norte" controle={controle} avisar={avisar.fn} />,
+        { modo, traduzir }
+      );
       try {
         if (problema) return problema;
         andar(1000);
         if (relogio.erro) return erro(traduzir(relogio.erro));
-        if (tique.chamadas === 0) return quase('A ampulheta parou de bater. O `setInterval(tique, 1000)` continua lá dentro do useEffect.');
-        teste.desmontar();
-        desmontado = true;
-        const antes = tique.chamadas;
-        andar(3000);
-        if (tique.chamadas > antes) {
+        if (avisar.chamadas === 0) return quase('O vigia não avisou nada em um segundo. O intervalo dentro do efeito precisa chamar o `avisar`.');
+        if (ultimaChamada(avisar)[0] !== 'norte') return quase('O vigia devia começar avisando do corredor norte.');
+        flushSync(() => controle.trocar('sul'));
+        if (teste.erro) return erro(traduzir(teste.erro));
+        if (!texto().includes('corredor sul')) return quase('Depois da troca, a tela devia dizer "De olho no corredor sul".');
+        const antes = avisar.chamadas;
+        andar(2000);
+        if (relogio.erro) return erro(traduzir(relogio.erro));
+        const depois = avisar.argumentos.slice(antes).map(([corredor]) => corredor);
+        if (depois.length === 0) return quase('Depois da troca de corredor, o vigia parou de avisar.');
+        if (depois.every((corredor) => corredor === 'norte')) {
           return quase(
-            'A ampulheta saiu da tela e continuou batendo. Guarde o id do intervalo e devolva a limpeza no efeito: `const id = setInterval(tique, 1000);` e `return () => clearInterval(id);`.'
+            'A tela já diz sul, mas o vigia continua avisando do norte. O efeito rodou uma vez só, quando o vigia apareceu, e o intervalo lembra do corredor daquela hora. Ele precisa começar de novo quando o corredor mudar.'
           );
         }
-        return ok('Consertado!');
-      } finally {
-        if (!desmontado) teste.desmontar();
-      }
-    },
-  },
-  {
-    id: 'porta-dependencia',
-    fase: 'porta',
-    componente: 'Porta',
-    arquivo: 'Porta.jsx',
-    marca: '}, []);',
-    pista: 'A lista no fim diz quando o efeito roda de novo.',
-    missao: 'A porta devia contar um rangido toda vez que abre. O contador não sai do zero.',
-    codigo: {
-      web: `import { useEffect, useState } from 'react';
-
-export function Porta() {
-  const [aberta, setAberta] = useState(false);
-  const [rangidos, setRangidos] = useState(0);
-
-  useEffect(() => {
-    if (aberta) setRangidos((n) => n + 1);
-  }, []);
-
-  return (
-    <button onClick={() => setAberta(!aberta)}>
-      {aberta ? 'Fechar' : 'Abrir'} (rangeu {rangidos})
-    </button>
-  );
-}
-`,
-      mobile: `import { useEffect, useState } from 'react';
-import { Pressable, Text } from 'react-native';
-
-export function Porta() {
-  const [aberta, setAberta] = useState(false);
-  const [rangidos, setRangidos] = useState(0);
-
-  useEffect(() => {
-    if (aberta) setRangidos((n) => n + 1);
-  }, []);
-
-  return (
-    <Pressable onPress={() => setAberta(!aberta)}>
-      <Text>{aberta ? 'Fechar' : 'Abrir'} (rangeu {rangidos})</Text>
-    </Pressable>
-  );
-}
-`,
-    },
-    async testar({ Componente, modo, traduzir }) {
-      const { teste, texto, problema } = abrir(<Componente />, { modo, traduzir });
-      try {
-        if (problema) return problema;
-        const botao = () => acharBotao(teste.container, modo);
-        if (!botao()) return quase('Cadê o botão da porta?');
-        const rangeu = (vezes) => texto().includes(`rangeu ${vezes}`);
-        for (const [vez, esperado] of [
-          [1, 1],
-          [2, 1],
-          [3, 2],
-        ]) {
-          teste.clicar(botao());
-          await esperarAte(() => teste.erro || rangeu(esperado), 300);
-          if (teste.erro) return erro(traduzir(teste.erro));
-          if (!rangeu(esperado)) {
-            if (vez === 1) {
-              return quase(
-                'A porta abriu e o rangido não contou. Com `[]` no fim, o efeito roda uma vez só. Coloque nessa lista o que ele precisa vigiar: `[aberta]`.'
-              );
-            }
-            return quase(`Depois de abrir, fechar e abrir de novo, o rangido devia estar em ${esperado}.`);
-          }
-        }
+        if (depois.includes('norte')) return quase('Agora o vigia avisa do sul, mas o aviso do norte não parou. O intervalo antigo precisa ser limpo.');
         return ok('Consertado!');
       } finally {
         teste.desmontar();
@@ -1440,77 +1541,69 @@ export function Porta() {
     },
   },
   {
-    id: 'mensageiro-json',
+    id: 'carta-null',
     fase: 'mensageiro',
-    componente: 'Mapa',
-    arquivo: 'Mapa.jsx',
-    marca: 'setSalas(resposta)',
-    pista: 'A resposta do fetch precisa do .json().',
-    missao: 'O corvo trouxe o mapa, mas a tela quebra quando ele chega.',
-    rotas: { '/api/salas': [{ nome: 'Cripta' }, { nome: 'Biblioteca' }] },
+    componente: 'Correio',
+    arquivo: 'Correio.jsx',
+    marca: '{carta.texto}',
+    pista: 'Antes do corvo chegar, a carta ainda é null.',
+    missao: 'O corvo traz uma carta da Lia. A tela quebra antes mesmo dele chegar.',
+    rotas: { '/api/carta': CARTA },
     codigo: {
       web: `import { useEffect, useState } from 'react';
 
-export function Mapa() {
-  const [salas, setSalas] = useState([]);
+export function Correio() {
+  const [carta, setCarta] = useState(null);
 
   useEffect(() => {
-    fetch('/api/salas').then((resposta) => setSalas(resposta));
+    fetch('/api/carta')
+      .then((resposta) => resposta.json())
+      .then((dados) => setCarta(dados));
   }, []);
 
-  return (
-    <ul>
-      {salas.map((sala) => (
-        <li key={sala.nome}>{sala.nome}</li>
-      ))}
-    </ul>
-  );
+  return <p>{carta.texto}</p>;
 }
 `,
       mobile: `import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
 
-export function Mapa() {
-  const [salas, setSalas] = useState([]);
+export function Correio() {
+  const [carta, setCarta] = useState(null);
 
   useEffect(() => {
-    fetch('/api/salas').then((resposta) => setSalas(resposta));
+    fetch('/api/carta')
+      .then((resposta) => resposta.json())
+      .then((dados) => setCarta(dados));
   }, []);
 
-  return (
-    <View>
-      {salas.map((sala) => (
-        <Text key={sala.nome}>{sala.nome}</Text>
-      ))}
-    </View>
-  );
+  return <Text>{carta.texto}</Text>;
 }
 `,
     },
     async testar({ Componente, modo, traduzir, montar }) {
-      const servidor = criarServidor({ '/api/salas': [{ nome: 'Cripta' }, { nome: 'Biblioteca' }] });
-      let Mapa;
+      const servidor = criarServidor({ '/api/carta': CARTA });
+      let Correio;
       try {
-        Mapa = montar({ fetch: servidor.fetch }) ?? Componente;
+        Correio = montar({ fetch: servidor.fetch }) ?? Componente;
       } catch (e) {
         return erro(traduzir(e));
       }
-      const { teste, texto, problema } = abrir(<Mapa />, { modo, traduzir });
+      const { teste, texto, problema } = abrir(<Correio />, { modo, traduzir });
       try {
-        if (problema) return problema;
-        if (servidor.pedidos.length === 0) return quase("O corvo nem saiu: chame `fetch('/api/salas')` dentro do useEffect.");
-        servidor.entregar();
-        const chegou = () => texto().includes('cripta') && texto().includes('biblioteca');
-        await esperarAte(() => teste.erro || chegou(), 600);
-        if (teste.erro) {
-          if (/map/.test(String(teste.erro.message))) {
-            return quase(
-              'Quando o mapa chegou, a tela quebrou no `salas.map`. A resposta do fetch vem embrulhada: abra antes de guardar, com `.then((resposta) => resposta.json())` e depois `.then((dados) => setSalas(dados))`.'
-            );
-          }
-          return erro(traduzir(teste.erro));
+        if (teste.erro && /null/.test(String(teste.erro.message))) {
+          return quase(
+            'O correio quebrou antes da carta chegar. Na primeira vez que a tela desenha, o fetch nem voltou ainda: a `carta` é null, e null não tem `.texto`. Enquanto ela não chega, mostre outra coisa.'
+          );
         }
-        if (!chegou()) return quase('O mapa chegou, mas as salas não apareceram na tela.');
+        if (problema) return problema;
+        if (servidor.pedidos.length === 0) return quase("O corvo nem saiu: o `fetch('/api/carta')` precisa continuar no useEffect.");
+        await esperarOCorvo(teste);
+        if (teste.erro) return erro(traduzir(teste.erro));
+        servidor.entregar();
+        const chegou = () => texto().includes(normalizar(CARTA.texto));
+        await esperarAte(() => teste.erro || chegou(), 600);
+        if (teste.erro) return erro(traduzir(teste.erro));
+        if (!chegou()) return quase('A carta chegou, mas o texto dela não apareceu na tela.');
         return ok('Consertado!');
       } finally {
         servidor.desligar();
@@ -1519,44 +1612,399 @@ export function Mapa() {
     },
   },
   {
-    id: 'guardiao-igual',
-    fase: 'guardiao',
-    componente: 'Dragao',
-    arquivo: 'Dragao.jsx',
-    marca: 'energia = 0',
-    pista: 'Um = guarda, === compara.',
-    missao: 'Com a energia em 0, o dragão devia aparecer Dormindo. Com energia, Acordado.',
-    props: { energia: 0 },
+    id: 'recompensas-embrulhadas',
+    fase: 'mensageiro',
+    componente: 'Recompensas',
+    arquivo: 'Recompensas.jsx',
+    marca: 'setLista(dados)',
+    pista: 'Confira no comentário o formato da resposta.',
+    missao: 'O mural de recompensas busca a lista no servidor. Quando a resposta chega, a tela quebra.',
+    rotas: { '/api/recompensas': RECOMPENSAS },
     codigo: {
-      web: `export function Dragao({ energia }) {
-  return <p>{energia = 0 ? 'Dormindo' : 'Acordado'}</p>;
+      web: `import { useEffect, useState } from 'react';
+
+export function Recompensas() {
+  const [lista, setLista] = useState([]);
+
+  useEffect(() => {
+    // o servidor responde: { total: 2, recompensas: [{ id, nome }, ...] }
+    fetch('/api/recompensas')
+      .then((resposta) => resposta.json())
+      .then((dados) => setLista(dados));
+  }, []);
+
+  return (
+    <ul>
+      {lista.map((item) => (
+        <li key={item.id}>{item.nome}</li>
+      ))}
+    </ul>
+  );
 }
 `,
-      mobile: `import { Text } from 'react-native';
+      mobile: `import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
 
-export function Dragao({ energia }) {
-  return <Text>{energia = 0 ? 'Dormindo' : 'Acordado'}</Text>;
+export function Recompensas() {
+  const [lista, setLista] = useState([]);
+
+  useEffect(() => {
+    // o servidor responde: { total: 2, recompensas: [{ id, nome }, ...] }
+    fetch('/api/recompensas')
+      .then((resposta) => resposta.json())
+      .then((dados) => setLista(dados));
+  }, []);
+
+  return (
+    <View>
+      {lista.map((item) => (
+        <Text key={item.id}>{item.nome}</Text>
+      ))}
+    </View>
+  );
+}
+`,
+    },
+    async testar({ Componente, modo, traduzir, montar }) {
+      const servidor = criarServidor({ '/api/recompensas': RECOMPENSAS });
+      let Recompensas;
+      try {
+        Recompensas = montar({ fetch: servidor.fetch }) ?? Componente;
+      } catch (e) {
+        return erro(traduzir(e));
+      }
+      const { teste, texto, problema } = abrir(<Recompensas />, { modo, traduzir });
+      try {
+        if (problema) return problema;
+        if (servidor.pedidos.length === 0) return quase("A lista nem foi pedida: o `fetch('/api/recompensas')` precisa continuar no useEffect.");
+        await esperarOCorvo(teste);
+        if (teste.erro) return erro(traduzir(teste.erro));
+        servidor.entregar();
+        const nomes = RECOMPENSAS.recompensas.map((item) => normalizar(item.nome));
+        const chegou = () => nomes.every((nome) => texto().includes(nome));
+        await esperarAte(() => teste.erro || chegou(), 600);
+        if (teste.erro) {
+          if (/map/.test(String(teste.erro.message))) {
+            return quase(
+              'Quando a resposta chegou, o `lista.map` quebrou: o que veio do servidor não é uma lista, é um objeto que tem a lista dentro. Confira no comentário o formato da resposta.'
+            );
+          }
+          return erro(traduzir(teste.erro));
+        }
+        if (!chegou()) return quase('A resposta chegou, mas as recompensas não apareceram na tela.');
+        return ok('Consertado!');
+      } finally {
+        servidor.desligar();
+        teste.desmontar();
+      }
+    },
+  },
+  {
+    id: 'bola-de-cristal',
+    fase: 'mensageiro',
+    componente: 'BolaDeCristal',
+    arquivo: 'BolaDeCristal.jsx',
+    marca: 'setPrevisao(dados)',
+    pista: 'Alguém precisa avisar que a consulta terminou.',
+    missao: 'A bola de cristal devia mostrar a previsão de amanhã. O servidor responde, mas ela fica consultando pra sempre.',
+    dica: 'Pra fazer duas coisas dentro do then, a arrow function precisa de chaves: `(dados) => { ... }`.',
+    rotas: { '/api/previsao': PREVISAO },
+    codigo: {
+      web: `import { useEffect, useState } from 'react';
+
+export function BolaDeCristal() {
+  const [previsao, setPrevisao] = useState(null);
+  const [carregando, setCarregando] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/previsao')
+      .then((resposta) => resposta.json())
+      .then((dados) => setPrevisao(dados));
+  }, []);
+
+  if (carregando) return <p>Consultando os espíritos...</p>;
+  return <p>Amanhã: {previsao.ceu}</p>;
+}
+`,
+      mobile: `import { useEffect, useState } from 'react';
+import { Text } from 'react-native';
+
+export function BolaDeCristal() {
+  const [previsao, setPrevisao] = useState(null);
+  const [carregando, setCarregando] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/previsao')
+      .then((resposta) => resposta.json())
+      .then((dados) => setPrevisao(dados));
+  }, []);
+
+  if (carregando) return <Text>Consultando os espíritos...</Text>;
+  return <Text>Amanhã: {previsao.ceu}</Text>;
+}
+`,
+    },
+    async testar({ Componente, modo, traduzir, montar }) {
+      const servidor = criarServidor({ '/api/previsao': PREVISAO });
+      let Bola;
+      try {
+        Bola = montar({ fetch: servidor.fetch }) ?? Componente;
+      } catch (e) {
+        return erro(traduzir(e));
+      }
+      const { teste, texto, problema } = abrir(<Bola />, { modo, traduzir });
+      try {
+        if (problema) return problema;
+        if (servidor.pedidos.length === 0) return quase("A bola nem consultou: o `fetch('/api/previsao')` precisa continuar no useEffect.");
+        await esperarOCorvo(teste);
+        if (teste.erro) return erro(traduzir(teste.erro));
+        servidor.entregar();
+        const chegou = () => texto().includes('amanha chuva de sapos');
+        await esperarAte(() => teste.erro || chegou(), 600);
+        if (teste.erro) return erro(traduzir(teste.erro));
+        if (!chegou()) {
+          if (texto().includes('consultando')) {
+            return quase(
+              'A resposta chegou e a bola continua consultando. A previsão foi guardada, mas o `carregando` ficou true pra sempre: ninguém mudou ele quando a resposta chegou.'
+            );
+          }
+          return quase('A resposta chegou, mas a previsão não apareceu: era pra mostrar "Amanhã: chuva de sapos".');
+        }
+        return ok('Consertado!');
+      } finally {
+        servidor.desligar();
+        teste.desmontar();
+      }
+    },
+  },
+  {
+    id: 'cura-maxima',
+    fase: 'guardiao',
+    componente: 'Curandeira',
+    arquivo: 'Curandeira.jsx',
+    marca: 'setVida(vida + 30)',
+    pista: 'A cura precisa de um teto.',
+    missao: 'A curandeira cura 30 de vida por vez, e ninguém devia passar do máximo, que é 100. Depois de umas curas, o herói fica com 110.',
+    codigo: {
+      web: `import { useState } from 'react';
+
+const VIDA_MAXIMA = 100;
+
+export function Curandeira() {
+  const [vida, setVida] = useState(50);
+
+  return (
+    <div>
+      <p>Vida: {vida} de {VIDA_MAXIMA}</p>
+      <button onClick={() => setVida(vida + 30)}>Curar</button>
+    </div>
+  );
+}
+`,
+      mobile: `import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+const VIDA_MAXIMA = 100;
+
+export function Curandeira() {
+  const [vida, setVida] = useState(50);
+
+  return (
+    <View>
+      <Text>Vida: {vida} de {VIDA_MAXIMA}</Text>
+      <Pressable onPress={() => setVida(vida + 30)}>
+        <Text>Curar</Text>
+      </Pressable>
+    </View>
+  );
 }
 `,
     },
     testar({ Componente, modo, traduzir }) {
-      for (const [energia, esperado] of [
-        [0, 'dormindo'],
-        [5, 'acordado'],
-      ]) {
-        const { teste, texto, problema } = abrir(<Componente energia={energia} />, { modo, traduzir });
-        try {
-          if (problema) return problema;
-          if (texto() !== esperado) {
+      const { teste, problema } = abrir(<Componente />, { modo, traduzir });
+      try {
+        if (problema) return problema;
+        const vida = () => lerLinha(teste.container, 'Vida').match(/vida (\d+) de 100/)?.[1];
+        if (vida() !== '50') return quase('O herói devia começar com "Vida: 50 de 100".');
+        const botao = acharBotao(teste.container, modo);
+        if (!botao) return quase('Cadê o botão de curar?');
+        for (const esperado of ['80', '100', '100']) {
+          teste.clicar(botao);
+          if (teste.erro) return erro(traduzir(teste.erro));
+          if (vida() === esperado) continue;
+          if (Number(vida()) > 100) {
             return quase(
-              `Com energia ${energia}, o dragão apareceu "${texto()}". Um \`=\` sozinho guarda um valor; pra comparar, use \`===\` (ou \`<=\`).`
+              `A vida foi pra ${vida()} de 100. A cura soma 30 sem olhar o máximo: quando a conta passar do teto, a vida precisa parar nele.`
             );
           }
-        } finally {
-          teste.desmontar();
+          return quase(`Depois de curar, a vida ficou em ${vida() ?? 'nada'}. Era pra ser ${esperado}: cura 30 e para no 100.`);
         }
+        return ok('Consertado!');
+      } finally {
+        teste.desmontar();
       }
-      return ok('Consertado!');
+    },
+  },
+  {
+    id: 'duelo-disabled',
+    fase: 'guardiao',
+    componente: 'Duelo',
+    arquivo: 'Duelo.jsx',
+    marca: "disabled={vez === 'heroi'}",
+    pista: 'Com disabled true, o botão fica bloqueado.',
+    missao: 'No duelo, o herói só pode atacar na vez dele. Mas o botão de atacar fica bloqueado justo na vez do herói.',
+    codigo: {
+      web: `import { useState } from 'react';
+
+export function Duelo() {
+  const [vez, setVez] = useState('heroi');
+  const [golpes, setGolpes] = useState(0);
+
+  function atacar() {
+    setGolpes(golpes + 1);
+    setVez('dragao');
+  }
+
+  return (
+    <div>
+      <p>Golpes no dragão: {golpes}</p>
+      <p>Vez do {vez === 'heroi' ? 'herói' : 'dragão'}</p>
+      <button onClick={atacar} disabled={vez === 'heroi'}>Atacar</button>
+      <button onClick={() => setVez('heroi')}>O dragão já jogou</button>
+    </div>
+  );
+}
+`,
+      mobile: `import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+export function Duelo() {
+  const [vez, setVez] = useState('heroi');
+  const [golpes, setGolpes] = useState(0);
+
+  function atacar() {
+    setGolpes(golpes + 1);
+    setVez('dragao');
+  }
+
+  return (
+    <View>
+      <Text>Golpes no dragão: {golpes}</Text>
+      <Text>Vez do {vez === 'heroi' ? 'herói' : 'dragão'}</Text>
+      <Pressable onPress={atacar} disabled={vez === 'heroi'}>
+        <Text>Atacar</Text>
+      </Pressable>
+      <Pressable onPress={() => setVez('heroi')}>
+        <Text>O dragão já jogou</Text>
+      </Pressable>
+    </View>
+  );
+}
+`,
+    },
+    testar({ Componente, modo, traduzir }) {
+      const { teste, problema } = abrir(<Componente />, { modo, traduzir });
+      try {
+        if (problema) return problema;
+        const atacar = () => acharBotaoPeloTexto(teste.container, modo, 'Atacar');
+        const passar = () => acharBotaoPeloTexto(teste.container, modo, 'dragão já jogou');
+        const golpes = () => lerLinha(teste.container, 'Golpes').match(/\d+/)?.[0];
+        if (!atacar() || !passar()) return quase('O duelo precisa dos dois botões: Atacar e O dragão já jogou.');
+        if (atacar().disabled) {
+          return quase('Na vez do herói, o Atacar está bloqueado. O `disabled` bloqueia o botão quando a condição dá true: repare em quando ela dá true aqui.');
+        }
+        teste.clicar(atacar());
+        if (teste.erro) return erro(traduzir(teste.erro));
+        if (golpes() !== '1') return quase('O herói atacou, mas o golpe não contou.');
+        if (!atacar().disabled) return quase('Na vez do dragão, o herói ainda consegue atacar. O Atacar precisa ficar bloqueado quando a vez não é dele.');
+        teste.clicar(passar());
+        if (atacar().disabled) return quase('O dragão já jogou e a vez voltou pro herói, mas o Atacar continua bloqueado.');
+        teste.clicar(atacar());
+        if (golpes() !== '2') return quase('Na vez seguinte do herói, o ataque não contou.');
+        return ok('Consertado!');
+      } finally {
+        teste.desmontar();
+      }
+    },
+  },
+  {
+    id: 'busca-maiuscula',
+    fase: 'guardiao',
+    componente: 'BuscaDeSalas',
+    arquivo: 'BuscaDeSalas.jsx',
+    marca: 'sala.includes(busca)',
+    pista: 'Pro includes, C e c são letras diferentes.',
+    missao: 'A busca de salas não acha nada quando a pessoa digita "cripta", mesmo tendo duas criptas no mapa.',
+    codigo: {
+      web: `import { useState } from 'react';
+
+const SALAS = ['Cripta antiga', 'Biblioteca', 'Forja do anão', 'Cripta real'];
+
+export function BuscaDeSalas() {
+  const [busca, setBusca] = useState('');
+  const achadas = SALAS.filter((sala) => sala.includes(busca));
+
+  return (
+    <div>
+      <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Procurar sala" />
+      {achadas.map((sala) => (
+        <p key={sala}>{sala}</p>
+      ))}
+    </div>
+  );
+}
+`,
+      mobile: `import { useState } from 'react';
+import { Text, TextInput, View } from 'react-native';
+
+const SALAS = ['Cripta antiga', 'Biblioteca', 'Forja do anão', 'Cripta real'];
+
+export function BuscaDeSalas() {
+  const [busca, setBusca] = useState('');
+  const achadas = SALAS.filter((sala) => sala.includes(busca));
+
+  return (
+    <View>
+      <TextInput value={busca} onChangeText={setBusca} placeholder="Procurar sala" />
+      {achadas.map((sala) => (
+        <Text key={sala}>{sala}</Text>
+      ))}
+    </View>
+  );
+}
+`,
+    },
+    testar({ Componente, modo, traduzir }) {
+      const { teste, texto, problema } = abrir(<Componente />, { modo, traduzir });
+      try {
+        if (problema) return problema;
+        const campo = teste.container.querySelector('input');
+        if (!campo) return quase('Cadê o campo da busca?');
+        const aparecem = () => SALAS.filter((sala) => texto().includes(normalizar(sala)));
+        if (aparecem().length !== SALAS.length) return quase('Com a busca vazia, todas as salas aparecem.');
+        for (const [digitado, esperadas] of [
+          ['cripta', ['Cripta antiga', 'Cripta real']],
+          ['FORJA', ['Forja do anão']],
+          ['bib', ['Biblioteca']],
+          ['', SALAS],
+        ]) {
+          teste.digitar(campo, digitado);
+          if (teste.erro) return erro(traduzir(teste.erro));
+          const achadas = aparecem();
+          if (achadas.join() === esperadas.join()) continue;
+          if (digitado === 'cripta' && achadas.length === 0) {
+            return quase(
+              'Digitando "cripta", nenhuma sala apareceu. As salas começam com letra maiúscula, e pro `includes`, C e c são letras diferentes. A busca precisa ignorar maiúscula e minúscula dos dois lados.'
+            );
+          }
+          return quase(
+            `Digitando "${digitado}", ${achadas.length ? `apareceu: ${achadas.join(', ')}` : 'nenhuma sala apareceu'}. Era pra aparecer: ${esperadas.join(', ')}.`
+          );
+        }
+        return ok('Consertado!');
+      } finally {
+        teste.desmontar();
+      }
     },
   },
 ];

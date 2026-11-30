@@ -9,12 +9,16 @@ const COMECO = '2026-01-01';
 
 describe('catálogo', () => {
   test('acha todos os bugs do bugs.jsx', () => {
-    assert.ok(BUGS.length >= 18, `achei só ${BUGS.length} bugs`);
+    assert.ok(BUGS.length >= 30, `achei só ${BUGS.length} bugs`);
     assert.equal(new Set(BUGS.map((bug) => bug.id)).size, BUGS.length, 'tem id repetido');
   });
 
-  test('toda fase da trilha libera pelo menos um bug', () => {
+  test('toda fase da trilha libera pelo menos três bugs', () => {
     assert.equal(FASES.length, 10);
+    for (const fase of FASES) {
+      const daFase = BUGS.filter((bug) => bug.fase === fase).length;
+      assert.ok(daFase >= 3, `${fase} só tem ${daFase}`);
+    }
   });
 });
 

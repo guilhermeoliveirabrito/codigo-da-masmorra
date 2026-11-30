@@ -3491,6 +3491,11 @@ pre {
   translate: 0 2px;
 }
 
+.cena .tela button:not(.masmorra):disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 /* na caça, a caixa de fora do componente ocupa o painel todo: sem isso, um
    space-between ou um width em % não teriam espaço pra aparecer */
 .caca__tela > div {
