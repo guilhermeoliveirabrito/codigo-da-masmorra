@@ -33,9 +33,13 @@ Modo arcade liberado depois da primeira fase: o goblin Bugado quebra componentes
 
 Nenhum bug repete o cenário das fases (tem cardápio de taverna, bomba com contagem, radar de inimigos, busca de salas...), e o erro quase nunca está escrito na cara: um `return` sozinho na linha, um `0` que escapa do `&&`, um `sort` que ordena número como se fosse texto, um intervalo que lembra de um valor velho, um `setState` que apaga o resto do objeto. Cada um é conferido rodando o componente de verdade, então vale qualquer conserto que funcione, e não só um jeito certo.
 
-Tem também o bug do dia: um bug por dia, sorteado pela data entre os das fases que você já passou, e sem relógio. Consertar dá moedas e conta numa sequência de dias seguidos, que vale mais a cada dia. Um calendário mostra as últimas 4 semanas: dá pra jogar o bug de um dia que passou, que vale 10 moedas no primeiro conserto e não conta na sequência.
+Tem também o bug do dia, que o goblin inventa na hora: cada dia é um componente quebrado de um jeito, só com o que as fases que você já passou ensinam, e sem relógio. Consertar dá moedas e conta numa sequência de dias seguidos, que vale mais a cada dia. Um calendário mostra as últimas 4 semanas: dá pra jogar o bug de um dia que passou, que vale 10 moedas no primeiro conserto e não conta na sequência.
 
-O sorteio é um rodízio embaralhado (`src/caca/doDia.js`): todo bug liberado aparece uma vez antes de repetir, e dois dias seguidos nunca têm o mesmo. Como a data escolhe o bug, ele vira sozinho, sem servidor: com o jogo aberto, a troca acontece à meia-noite. Todo dia, logo depois da meia-noite de Brasília, o workflow `.github/workflows/bug-do-dia.yml` roda os testes do sorteio, mostra o bug de ontem, hoje e amanhã no resumo da execução e confere se o site está no ar.
+O bug do dia não fica escrito em lugar nenhum: ele é gerado no navegador de quem joga, a partir da data (`src/caca/gerador`). São 23 componentes que funcionam (cardápio de taverna, cartaz de procurado, mochila, bomba, correio, busca de salas...) e 37 jeitos de quebrar código, cada um um erro comum de verdade: tirar os parênteses de uma chamada, trocar `<=` por `<`, esquecer o `return` dentro do `map`, apagar o `...` de um `setState`, deixar o `useEffect` sem dependência, esquecer o `.json()` do `fetch`. A data escolhe o componente (num rodízio em que todos aparecem antes de repetir), sorteia os nomes e números dele e escolhe o jeito de quebrar, girando pelos tipos de erro do assunto daquele componente.
+
+O gerador roda o código quebrado escondido, junto com o certo, e só aceita o erro se ele mudar alguma coisa na tela. A diferença vira a missão (“depois que você clica 2 vezes em Curar, a tela mostra Vida: 140 de 120”), e o conserto vale quando o código faz o mesmo que o certo em todos os passos, então qualquer jeito de consertar passa. Todo mundo que passou das mesmas fases recebe o mesmo bug, sem servidor, e com o jogo aberto ele vira sozinho à meia-noite. Se um dia o gerador falhar, entra um dos bugs da caça, escolhido pela data do mesmo jeito.
+
+Todo dia, logo depois da meia-noite de Brasília, o workflow `.github/workflows/bug-do-dia.yml` gera num Chrome os bugs de hoje e dos próximos 6 dias, pra todo nível e pros dois modos, confere que o quebrado não passa e o certo passa, e mostra no resumo da execução o bug de hoje de cada nível.
 
 O resultado da caça, do bug do dia e do fim do jogo dá pra compartilhar: no celular abre a janela de compartilhar do sistema, no computador o texto vai pra área de transferência.
 
@@ -63,11 +67,17 @@ npm run dev
 
 Pra abrir no celular durante o desenvolvimento, use `npm run dev -- --host` e acesse o endereço de rede que aparece no terminal (os dois na mesma rede).
 
-Os testes do bug do dia rodam direto no Node, sem instalar nada:
+Os testes do sorteio e das peças do bug do dia rodam direto no Node:
 
 ```bash
-node --test testes/bug-do-dia.test.js
-node testes/bug-de-hoje.js
+node --test testes/*.test.js
+```
+
+A conferência dos bugs gerados precisa de um Chrome:
+
+```bash
+npm install --no-save esbuild puppeteer-core
+CHROME_PATH=/caminho/do/chrome node testes/gerador/conferir-dias.cjs 7
 ```
 
 ## No celular
