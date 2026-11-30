@@ -382,7 +382,7 @@ export default function App() {
             <BugDoDia
               key={modo}
               modo={modo}
-              disponiveis={bugsDisponiveis(concluidas[modo])}
+              fases={concluidas[modo]}
               hoje={hojeAgora}
               desafio={progresso.desafio}
               aoConsertar={cumprirDia}

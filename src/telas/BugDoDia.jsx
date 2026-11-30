@@ -16,10 +16,11 @@ import {
 import { Compartilhar } from '../components/Compartilhar';
 import { Editor } from '../components/Editor';
 import { Resultado } from '../components/Resultado';
+import { TextoRico } from '../components/TextoRico';
 import { BUGADO, MOEDA } from '../pixel/desenhos';
 import { Icone, Sprite } from '../pixel/Sprite';
 import { tocar } from '../som';
-import { PistaDaLupa, conceitoDo } from './CacaAosBugs';
+import { PistaDaLupa, bugsDisponiveis, conceitoDo } from './CacaAosBugs';
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
@@ -74,9 +75,34 @@ function Calendario({ dias: lista, hoje, escolhido, feitos, aoEscolher }) {
   );
 }
 
+// o bug do dia é inventado na hora (caca/gerador) e leva um instante pra ficar pronto.
+// Se o gerador falhar, vale um dos bugs da caça, escolhido pela data do mesmo jeito
+function useBugGerado(dia, modo, fases) {
+  const liberadas = fases.join(',');
+  const chave = `${dia}|${modo}|${liberadas}`;
+  const [pronto, setPronto] = useState({ chave: null, bug: null });
+
+  useEffect(() => {
+    let vivo = true;
+    const lista = liberadas ? liberadas.split(',') : [];
+    const reserva = () => bugDoDia(bugsDisponiveis(lista), dia);
+    import('../caca/gerador')
+      .then(({ gerarBugDoDia }) => gerarBugDoDia(dia, modo, lista))
+      .then((bug) => bug ?? reserva(), reserva)
+      .then((bug) => {
+        if (vivo) setPronto({ chave: `${dia}|${modo}|${liberadas}`, bug });
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [dia, modo, liberadas]);
+
+  return pronto.chave === chave ? pronto.bug : null;
+}
+
 // hoje muda sozinho à meia-noite. A rodada guarda o dia, o bug e se era o de hoje quando
 // começou: quem está no meio de um conserto continua no mesmo bug
-export function BugDoDia({ modo, disponiveis, hoje, desafio, aoConsertar, aoVoltar }) {
+export function BugDoDia({ modo, fases, hoje, desafio, aoConsertar, aoVoltar }) {
   const [escolhido, setEscolhido] = useState(hoje);
   const [rodada, setRodada] = useState(null);
 
@@ -88,14 +114,15 @@ export function BugDoDia({ modo, disponiveis, hoje, desafio, aoConsertar, aoVolt
   }
 
   const dia = rodada?.dia ?? escolhido;
-  const bug = rodada?.bug ?? bugDoDia(disponiveis, escolhido);
+  const gerado = useBugGerado(escolhido, modo, fases);
+  const bug = rodada?.bug ?? gerado;
   const deHoje = rodada ? rodada.deHoje : escolhido === hoje;
   const jaFeito = deHoje ? desafio.dia === dia : desafio.feitos.includes(dia);
   const proxima = desafio.dia === ontemDe(dia) ? desafio.sequencia + 1 : 1;
   const calendario = ultimosDias(hoje, DIAS_NO_CALENDARIO);
   const faltando = calendario.filter((cada) => !desafio.feitos.includes(cada)).length;
   const [etapa, setEtapa] = useState('comeco'); // comeco, jogando, fim
-  const [codigo, setCodigo] = useState(bug.codigo[modo]);
+  const [codigo, setCodigo] = useState('');
   const [resultado, setResultado] = useState(null);
   const [rodando, setRodando] = useState(false);
   const [premio, setPremio] = useState(null);
@@ -104,11 +131,12 @@ export function BugDoDia({ modo, disponiveis, hoje, desafio, aoConsertar, aoVolt
   const [tela, mostrarNaCena] = useTelaDoBug(modo);
 
   useEffect(() => {
-    mostrarNaCena(bug.codigo[modo], bug);
+    if (bug) mostrarNaCena(bug.codigo[modo], bug);
   }, [bug, modo, mostrarNaCena]);
 
   function comecar() {
-    const nova = { dia: escolhido, bug: bugDoDia(disponiveis, escolhido), deHoje: escolhido === hoje };
+    if (!bug) return;
+    const nova = { dia: escolhido, bug, deHoje: escolhido === hoje };
     setRodada(nova);
     setCodigo(nova.bug.codigo[modo]);
     setResultado(null);
@@ -133,7 +161,7 @@ export function BugDoDia({ modo, disponiveis, hoje, desafio, aoConsertar, aoVolt
     tocar('lupa');
   }
 
-  const linhaDaLupa = lupa ? linhaDoBug(bug, modo, codigo) : 0;
+  const linhaDaLupa = lupa && bug ? linhaDoBug(bug, modo, codigo) : 0;
 
   async function consertar() {
     if (rodando || etapa !== 'jogando') return;
@@ -156,7 +184,7 @@ export function BugDoDia({ modo, disponiveis, hoje, desafio, aoConsertar, aoVolt
   }
 
   return (
-    <main className="caca caca--do-dia" data-bug={bug.id}>
+    <main className="caca caca--do-dia" data-bug={bug?.id ?? ''}>
       <header className="caca__topo">
         <button type="button" className="botao botao--pedra" onClick={aoVoltar} aria-label="Voltar ao menu">
           <Icone nome="menu" />
@@ -175,14 +203,20 @@ export function BugDoDia({ modo, disponiveis, hoje, desafio, aoConsertar, aoVolt
       <section className="caca__mundo" aria-label="Cena">
         <CenaDoBug modo={modo} tela={tela} goblin={goblin} />
         <p className="caca__missao">
-          <span className="etiqueta">{conceitoDo(bug)}</span>
-          {bug.missao}
+          {bug ? (
+            <>
+              <span className="etiqueta">{conceitoDo(bug)}</span>
+              <TextoRico texto={bug.missao} como="span" />
+            </>
+          ) : (
+            'O goblin está escolhendo o que quebrar...'
+          )}
         </p>
       </section>
 
       <section className="caca__codigo" aria-label="Código">
         <div className="jogo__barra">
-          <span className="jogo__arquivo">{bug.arquivo}</span>
+          <span className="jogo__arquivo">{bug?.arquivo ?? '...'}</span>
           <div className="jogo__botoes">
             <button
               type="button"
@@ -208,8 +242,13 @@ export function BugDoDia({ modo, disponiveis, hoje, desafio, aoConsertar, aoVolt
             </button>
           </div>
         </div>
-        <Editor valor={codigo} aoMudar={setCodigo} aoRodar={consertar} linhaMarcada={linhaDaLupa} />
-        {lupa && <PistaDaLupa linha={linhaDaLupa} pista={bug.pista} />}
+        <Editor
+          valor={rodada ? codigo : (bug?.codigo[modo] ?? '')}
+          aoMudar={setCodigo}
+          aoRodar={consertar}
+          linhaMarcada={linhaDaLupa}
+        />
+        {lupa && bug && <PistaDaLupa linha={linhaDaLupa} pista={bug.pista} />}
         {resultado ? (
           <Resultado key={resultado.id} resultado={resultado} />
         ) : (
@@ -263,8 +302,15 @@ export function BugDoDia({ modo, disponiveis, hoje, desafio, aoConsertar, aoVolt
               </>
             )}
             <div className="vitoria__botoes">
-              <button type="button" className="botao botao--fogo" onClick={comecar} autoFocus data-som="nenhum">
-                {jaFeito ? 'Treinar de novo' : 'Começar'}
+              <button
+                type="button"
+                className="botao botao--fogo"
+                onClick={comecar}
+                disabled={!bug}
+                autoFocus
+                data-som="nenhum"
+              >
+                {!bug ? 'Preparando...' : jaFeito ? 'Treinar de novo' : 'Começar'}
               </button>
               <button type="button" className="botao botao--pedra" onClick={aoVoltar}>
                 Voltar

@@ -33,10 +33,10 @@ export function ultimosDias(ate, quantos) {
 
 // dia 0 da contagem do rodízio
 const COMECO = '2026-01-01';
-const numeroDoDia = (dia) => Math.max(0, Math.round((emUTC(dia) - emUTC(COMECO)) / 86400000));
+export const numeroDoDia = (dia) => Math.max(0, Math.round((emUTC(dia) - emUTC(COMECO)) / 86400000));
 
 // sorteio com semente (mulberry32): a mesma semente dá sempre a mesma sequência
-function sorteador(semente) {
+export function sorteador(semente) {
   let estado = semente >>> 0;
   return () => {
     estado = (estado + 0x6d2b79f5) >>> 0;
@@ -47,7 +47,7 @@ function sorteador(semente) {
   };
 }
 
-function embaralhar(lista, semente) {
+export function embaralhar(lista, semente) {
   const sortear = sorteador(semente);
   const copia = [...lista];
   for (let i = copia.length - 1; i > 0; i--) {

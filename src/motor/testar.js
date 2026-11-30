@@ -65,6 +65,19 @@ export function desenharEscondido(elemento, espiao, { largura } = {}) {
   };
 }
 
+// o texto da tela, com espaço entre um elemento e outro (o textContent gruda
+// "Bolsa do aventureiro" no "0" que vem depois)
+export function lerTexto(container) {
+  const andarilho = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  let texto = '';
+  let pai = null;
+  for (let no = andarilho.nextNode(); no; no = andarilho.nextNode()) {
+    texto += no.parentNode === pai ? no.textContent : ` ${no.textContent}`;
+    pai = no.parentNode;
+  }
+  return texto.replace(/\s+/g, ' ').trim();
+}
+
 // conta as chamadas, guarda o que cada uma recebeu e se alguma foi durante o render
 // (o abrirPorta() com parênteses)
 export function criarEspiao() {

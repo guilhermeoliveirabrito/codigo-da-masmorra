@@ -7,6 +7,7 @@ import {
   criarEspiao,
   desenharEscondido,
   erro,
+  lerTexto,
   mensagemTextoSolto,
   normalizar,
   ok,
@@ -28,28 +29,17 @@ async function esperarAte(condicao, limite) {
 }
 
 // em que linha está o problema. Procura no código da tela (a pessoa pode ter mudado
-// linhas de lugar); se a linha já foi mexida e a marca sumiu, vale a do código original
+// linhas de lugar); se a linha já foi mexida e a marca sumiu, vale a do código original.
+// Bug gerado sem marca (a linha se repete no código) usa o número da linha
 export function linhaDoBug(bug, modo, codigo = bug.codigo[modo]) {
-  const marca = typeof bug.marca === 'string' ? bug.marca : bug.marca[modo];
+  const marca = typeof bug.marca === 'string' || !bug.marca ? bug.marca : bug.marca[modo];
+  if (!marca) return bug.linha ?? 0;
   const achar = (texto) => texto.split('\n').findIndex((linha) => linha.includes(marca)) + 1;
   return achar(codigo) || achar(bug.codigo[modo]);
 }
 
 const evento = (modo) => (modo === 'web' ? 'onClick' : 'onPress');
 const botaoDe = (modo) => (modo === 'web' ? '<button>' : '<Pressable>');
-
-// o texto da tela, com espaço entre um elemento e outro (o textContent gruda
-// "Bolsa do aventureiro" no "0" que vem depois)
-function lerTexto(container) {
-  const andarilho = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
-  let texto = '';
-  let pai = null;
-  for (let no = andarilho.nextNode(); no; no = andarilho.nextNode()) {
-    texto += no.parentNode === pai ? no.textContent : ` ${no.textContent}`;
-    pai = no.parentNode;
-  }
-  return texto.replace(/\s+/g, ' ').trim();
-}
 
 // desenha escondido e já confere erro e texto solto; quem chama desmonta no fim
 function abrir(elemento, { modo, traduzir }, opcoes) {
